@@ -19,14 +19,13 @@ mkdir -p "$out"
 ramp() { sed -n "s/.*@define-color $2 \(#[0-9a-f]\{6\}\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
 view() { sed -n "s/.*--view-bg-color: \(#[0-9a-f]\{6\}\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
 
-L2="$(ramp classic-light light_2)"; L3="$(ramp classic-light light_3)"
-L4="$(ramp classic-light light_4)"; L5="$(ramp classic-light light_5)"
-DARK_BG="$(view classic-dark)";      DARK_ALT="$(ramp classic-dark dark_4)"
-BLACK_BG="$(view black)";            BLACK_ALT="$(ramp black dark_4)"
+L2="$(ramp light light_2)"; L3="$(ramp light light_3)"
+L4="$(ramp light light_4)"; L5="$(ramp light light_5)"
+DARK_BG="$(view dark)";     DARK_ALT="$(ramp dark dark_4)"
 
 # An unreadable value would otherwise be substituted in as value="", which is
 # still well-formed XML and would pass unnoticed.
-for _v in L2 L3 L4 L5 DARK_BG DARK_ALT BLACK_BG BLACK_ALT; do
+for _v in L2 L3 L4 L5 DARK_BG DARK_ALT; do
   [ -n "${!_v}" ] || { echo "error: could not read $_v from build/css" >&2; exit 1; }
 done
 
@@ -56,9 +55,6 @@ generate() { # base id name counterpart-prop old-counterpart counterpart [bg alt
 }
 
 echo "generating style schemes:"
-generate Adwaita.xml      Monolith       "Monolith"       dark-variant  Adwaita-dark Monolith-dark
-generate Adwaita-dark.xml Monolith-dark  "Monolith Dark"  light-variant Adwaita      Monolith \
+generate Adwaita.xml      Monolith      "Monolith"      dark-variant  Adwaita-dark Monolith-dark
+generate Adwaita-dark.xml Monolith-dark "Monolith Dark" light-variant Adwaita      Monolith \
   "$DARK_BG" "$DARK_ALT"
-# Black has no light form, so it stays itself when the desktop turns light.
-generate Adwaita-dark.xml Monolith-black "Monolith Black" light-variant Adwaita      Monolith-black \
-  "$BLACK_BG" "$BLACK_ALT"

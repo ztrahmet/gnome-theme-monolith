@@ -15,10 +15,10 @@ command -v magick >/dev/null || { echo "error: ImageMagick (magick) not found" >
 [ -d "$css" ] || { echo "error: build/css missing, run tools/build.sh" >&2; exit 1; }
 mkdir -p "$out"
 
-# GTK 4 custom property, e.g. tok classic-dark accent-bg-color
+# GTK 4 custom property, e.g. tok dark accent-bg-color
 tok() { sed -n "s/.*--$2: \([^;]*\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
 
-# A declaration from the compiled Shell sheet, e.g. shelltok black .popup-menu background-color
+# A declaration from the compiled Shell sheet, e.g. shelltok dark .popup-menu background-color
 shelltok() {
   sed -n "/^$2/,/}/p" "$css/shell-$1.css" | sed -n "s/.*$3: \([^;}]*\).*/\1/p" \
     | head -1 | tr -d ' '
@@ -174,9 +174,5 @@ EOF
 }
 
 echo "rendering previews:"
-render classic-light "Monolith Classic"      monolith-classic
-render classic-dark  "Monolith Classic Dark" monolith-classic-dark
-render black         "Monolith Black"        monolith-black
-# Monolith-Black-dark is the same theme under a second name, for tools that
-# blindly append -dark. Same palette in, so the same image out.
-render black         "Monolith Black Dark"   monolith-black-dark
+render light "Monolith"      monolith
+render dark  "Monolith Dark" monolith-dark

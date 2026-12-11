@@ -9,11 +9,11 @@
 #     manager below.
 #
 #   monolith-theme
-#     The manager, in ~/.local/bin. Choose a theme, manage Flatpak access,
+#     The manager, in ~/.local/bin. Switch light/dark, manage Flatpak access,
 #     update, or uninstall.
 #
 # Flags work in either role:
-#   --install [Theme]   install or update, then select a theme
+#   --install [Variant] install or update, then apply Monolith or Monolith-dark
 #   --uninstall         remove everything and revert
 #   --flatpak           grant Flatpak apps access
 #   --no-flatpak        revoke it
@@ -23,7 +23,7 @@
 #
 # Environment:
 #   MONOLITH_VERSION    install a specific tag instead of the latest
-#   MONOLITH_THEME      variant to select, e.g. Monolith-Black
+#   MONOLITH_THEME      variant to select (Monolith or Monolith-dark)
 #   MONOLITH_ARCHIVE    install from a local archive instead of downloading
 #   MONOLITH_FLATPAK    1 to grant Flatpak access, 0 to skip
 set -uo pipefail
@@ -99,7 +99,7 @@ cleanup() {
   show
   [ -n "$TTY_STATE" ] && [ -n "$TTY" ] && stty "$TTY_STATE" <"$TTY" 2>/dev/null || true
   [ -n "$work" ] && rm -rf "$work"
-  rm -rf "${dest:?}"/.Monolith-*.incoming.$$ 2>/dev/null
+  rm -rf "${dest:?}"/.Monolith*.incoming.$$ 2>/dev/null
   return 0
 }
 on_interrupt() {
@@ -190,18 +190,17 @@ scheme_now() {
     && echo light || echo dark
 }
 
-variant_for() {
-  local style="$1"
-  case "$style" in
-    # Already a full variant name — pass it through rather than suffixing again.
-    *-dark)         echo "$style" ;;
-    Monolith-Black) echo "Monolith-Black" ;;
-    *) [ "$(scheme_now)" = light ] && echo "$style" || echo "$style-dark" ;;
-  esac
+auto_variant() {
+  [ "$(scheme_now)" = light ] && echo "Monolith" || echo "Monolith-dark"
 }
 
-installed_themes() { ls -d "$dest"/Monolith-*/ 2>/dev/null; }
-is_installed()     { [ -n "$(installed_themes)" ]; }
+installed_themes() {
+  local d
+  for d in "$dest/Monolith" "$dest/Monolith-dark"; do
+    [ -d "$d" ] && printf '%s/\n' "$d"
+  done
+}
+is_installed() { [ -n "$(installed_themes)" ]; }
 
 # A theme is only usable if it is whole; a half-finished copy would apply
 # cleanly and then look broken.
@@ -305,7 +304,7 @@ install_themes() {
   [ ${#found[@]} -gt 0 ] || { err "$themes_src holds no usable themes."; return 1; }
 
   mkdir -p "$dest" || { err "Cannot write to $dest"; return 1; }
-  rm -rf "${dest:?}"/.Monolith-*.incoming.* 2>/dev/null
+  rm -rf "${dest:?}"/.Monolith*.incoming.* 2>/dev/null
 
   # Each theme is staged and swapped in, so a failure part-way cannot destroy a
   # working install.
@@ -366,11 +365,7 @@ apply_theme() {
       fi
     fi
     ln -sfn "$src" "$overlay"
-    if grep -q 'prefers-color-scheme' "$src"; then
-      ok "GTK 4 overlay linked — follows the light/dark setting"
-    else
-      ok "GTK 4 overlay linked — dark-only style"
-    fi
+    ok "GTK 4 overlay linked — follows the light/dark setting"
   fi
   printf '\n  %sRestart running GTK apps to pick up the change.%s\n' "$D" "$R"
 }
@@ -405,9 +400,8 @@ flatpak_support() {
 # Adwaita default only; a scheme the user picked themselves is never overridden.
 scheme_for() {
   case "$1" in
-    Monolith-Black*) echo Monolith-black ;;
-    *-dark)          echo Monolith-dark ;;
-    *)               echo Monolith ;;
+    *-dark) echo Monolith-dark ;;
+    *)      echo Monolith ;;
   esac
 }
 
@@ -418,7 +412,7 @@ install_payload() {
   install_themes || return 1
   install_icons "$(dirname "$themes_src")/icons"
   install_schemes "$(dirname "$themes_src")/schemes"
-  schemes_installed && adopt_schemes "$(scheme_for "$(variant_for "$(default_theme)")")"
+  schemes_installed && adopt_schemes "$(scheme_for "$(default_theme)")"
   return 0
 }
 
@@ -525,7 +519,7 @@ do_uninstall() {
 
   gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
   gsettings reset org.gnome.shell.extensions.user-theme name 2>/dev/null || true
-  if [ -L "$overlay" ] && [[ "$(readlink "$overlay")" == *"/themes/Monolith-"* ]]; then
+  if [ -L "$overlay" ] && [[ "$(readlink "$overlay")" == *"/themes/Monolith/"* || "$(readlink "$overlay")" == *"/themes/Monolith-"* ]]; then
     rm -f "$overlay"; ok "Removed the GTK 4 overlay"
   fi
   [ -e "$overlay.before-monolith" ] && { mv "$overlay.before-monolith" "$overlay"; ok "Restored your previous overlay"; }
@@ -589,8 +583,8 @@ default_theme() {
   [ -n "${MONOLITH_THEME:-}" ] && { echo "$MONOLITH_THEME"; return; }
   current="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")"
   case "$current" in
-    Monolith-*) echo "$current" ;;
-    *)          echo "Monolith-Classic" ;;
+    Monolith|Monolith-dark) echo "$current" ;;
+    *)                      auto_variant ;;
   esac
 }
 
@@ -613,7 +607,7 @@ run_bootstrap() {
   [ -n "$broken" ] && warn "incomplete install detected ($broken) — replacing it"
 
   install_payload || exit 1
-  apply_theme "$(variant_for "$(default_theme)")" || exit 1
+  apply_theme "$(default_theme)" || exit 1
 
   # On a first install Flatpak access is granted by default; on an update the
   # existing choice is left alone.
@@ -628,10 +622,10 @@ run_bootstrap() {
 
   printf '\n  %s%s%s\n' "$GRN" "$([ "$updating" -eq 1 ] && echo Updated. || echo Installed.)" "$R"
   if [ "$manager_ok" -eq 1 ]; then
-    printf '  %sRun %smonolith-theme%s%s to change theme, editor scheme, or Flatpak access.%s\n\n' \
+    printf '  %sRun %smonolith-theme%s%s to switch variant, editor scheme, or Flatpak access.%s\n\n' \
       "$D" "$R$B" "$R" "$D" "$R"
   else
-    printf '  %sRe-run this command to change theme or update.%s\n\n' "$D" "$R"
+    printf '  %sRe-run this command to update.%s\n\n' "$D" "$R"
   fi
 }
 
@@ -653,15 +647,17 @@ flatpak_flow() {
 }
 
 choose_theme_flow() {
-  menu "Which theme?" \
-    "Monolith-Classic|GNOME's neutrals, cast removed. Monochrome accent." \
-    "Monolith-Black|True black. Monochrome accent." \
+  local auto
+  auto="$(auto_variant)"
+  menu "Which variant?" \
+    "Auto|Match desktop color scheme ($auto)" \
+    "Monolith|Light neutral variant" \
+    "Monolith-dark|Dark neutral variant" \
     "Back|Return without changing anything"
-  [ "$CHOICE" = "Back" ] && return 0
-  local style="$CHOICE" variant
-  variant="$(variant_for "$style")"
-  [ "$variant" != "$style" ] && printf '  %sDesktop is in %s mode → %s%s\n' "$D" "$(scheme_now)" "$variant" "$R"
-  apply_theme "$variant"
+  case "$CHOICE" in
+    Auto)      apply_theme "$auto" ;;
+    Monolith*) apply_theme "$CHOICE" ;;
+  esac
 }
 
 scheme_flow() {
@@ -669,12 +665,11 @@ scheme_flow() {
     step "Editor scheme"; warn "Editor schemes are not installed."; return 0
   fi
   local match
-  match="$(scheme_for "$(variant_for "$(default_theme)")")"
+  match="$(scheme_for "$(default_theme)")"
   menu "Editor style schemes for GtkSourceView apps:" \
-    "Match theme|Apply $match to match the active theme" \
-    "Monolith|Classic light neutral scheme" \
-    "Monolith-dark|Classic dark neutral scheme" \
-    "Monolith-black|Pitch black neutral scheme" \
+    "Match theme|Apply $match to match the active variant" \
+    "Monolith|Light neutral scheme" \
+    "Monolith-dark|Dark neutral scheme" \
     "Reset|Return apps to their own default scheme" \
     "Back|Return without changing anything"
   case "$CHOICE" in
@@ -713,7 +708,7 @@ run_manager() {
   printf '\n%sMonolith%s %stheme manager%s\n' "$B" "$R" "$D" "$R"
   while true; do
     menu "What would you like to do?" \
-      "Choose theme|Switch to a different theme" \
+      "Switch variant|Choose Light, Dark, or Auto" \
       "Flatpak|Grant or revoke sandbox access" \
       "Editor scheme|Match GtkSourceView editors to the theme" \
       "Status|Show what is currently active" \
@@ -722,7 +717,7 @@ run_manager() {
       "Quit|Leave the manager"
 
     case "$CHOICE" in
-      "Choose theme")       choose_theme_flow ;;
+      "Switch variant")     choose_theme_flow ;;
       Flatpak)              flatpak_flow ;;
       "Editor scheme")      scheme_flow ;;
       Status)               step "Status"; show_status ;;
@@ -737,16 +732,16 @@ run_manager() {
 # ---------------------------------------------------------------------- flags
 case "${1:-}" in
   --install)       assume_yes=1; preflight
-                   install_payload && apply_theme "$(variant_for "${2:-$(default_theme)}")"; exit $? ;;
+                   install_payload && apply_theme "${2:-$(default_theme)}"; exit $? ;;
   --uninstall)     assume_yes=1; do_uninstall; exit $? ;;
   --flatpak)       flatpak_support on; exit $? ;;
   --no-flatpak)    flatpak_support off; exit $? ;;
-  --schemes)       want="${2:-$(scheme_for "$(variant_for "$(default_theme)")")}"
+  --schemes)       want="${2:-$(scheme_for "$(default_theme)")}"
                    [ -e "$SCHEMES_DIR/$want.xml" ] || die "Not an installed scheme: $want"
                    apply_schemes "$want"; exit $? ;;
   --no-schemes)    reset_schemes; ok "Editors reset to their default scheme"; exit 0 ;;
   --status)        show_status; exit 0 ;;
-  --help|-h)       sed -n '2,27p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
+  --help|-h)       sed -n '2,28p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
   "")              ;;
   *)               die "Unknown option: $1  (try --help)" ;;
 esac

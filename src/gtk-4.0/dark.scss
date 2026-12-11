@@ -1,0 +1,5 @@
+// Monolith — GTK 4 stylesheet: dark.
+@import "colors/dark";
+@import "emit";
+
+@include emit-gtk4();

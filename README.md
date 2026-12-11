@@ -2,12 +2,11 @@
 
 A clean monochrome GTK and GNOME Shell theme for GNOME ≥ 48.
 
-Removes Adwaita's default blue cast on neutral surfaces, offering pure neutral grays (**Classic**) and true pitch-black surfaces (**Black**).
+Removes Adwaita's default blue cast on neutral surfaces, restoring a pure neutral gray palette for Light and Dark modes.
 
 | | |
 |---|---|
-| **Monolith-Classic**<br>![Monolith Classic](docs/previews/monolith-classic.png) | **Monolith-Classic-dark**<br>![Monolith Classic Dark](docs/previews/monolith-classic-dark.png) |
-| **Monolith-Black**<br>![Monolith Black](docs/previews/monolith-black.png) | **Monolith-Black-dark**<br>![Monolith Black Dark](docs/previews/monolith-black-dark.png) |
+| **Monolith**<br>![Monolith](docs/previews/monolith.png) | **Monolith-dark**<br>![Monolith Dark](docs/previews/monolith-dark.png) |
 
 ## Installation
 
@@ -25,19 +24,16 @@ Use `monolith-theme` to manage your installation:
 
 ```bash
 monolith-theme                      # Interactive menu
-monolith-theme --install [Theme]    # Select theme (e.g. Monolith-Black)
+monolith-theme --install [Variant]  # Select variant (Monolith or Monolith-dark)
 monolith-theme --status             # View active theme & configuration
 monolith-theme --schemes            # Match GtkSourceView editors to the theme
 monolith-theme --flatpak            # Enable Flatpak theming
 monolith-theme --uninstall          # Revert and uninstall
 ```
 
-## Styles
+## Design
 
-- **Monolith-Classic**: GNOME's own palette with the blue cast removed, leaving neutral grays (Light & Dark).
-- **Monolith-Black**: Pitch-black canvas with dark neutral surfaces (Dark).
-
-Both are recolorings, not restyling. The accent is a plain light gray, and anything drawn on top of it — label text, checkmarks, the switch dot — takes the window's own background color, so accented elements stay monochrome. Status colors (error, warning, success) remain native.
+Monolith is a recoloring, not a restyling. It takes GNOME's own palette (Light & Dark) and strips the blue cast from neutral surfaces. The accent is a plain neutral gray, and anything drawn on top of it — label text, checkmarks, the switch dot — takes the window's own background color, so accented elements stay monochrome. Status colors (error, warning, success) remain native.
 
 ### Icons
 

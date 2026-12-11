@@ -13,7 +13,7 @@ The rest of this file covers installing by hand from this archive.
 ## What's in here
 
 ```
-themes/     Monolith-Classic, -Classic-dark, -Black, -Black-dark
+themes/     Monolith, Monolith-dark
 icons/      Monolith icon theme (folder icons; inherits Adwaita)
 schemes/    GtkSourceView editor schemes
 ```
@@ -32,19 +32,19 @@ cp     schemes/*.xml   ~/.local/share/gtksourceview-5/styles/
 
 > Use `cp -a` for the icons — `icons/Monolith/scalable/status/folder-open.svg` is a symlink and must stay one.
 
-Then select a variant — `Monolith-Classic` (light), `Monolith-Classic-dark`, `Monolith-Black`, or `Monolith-Black-dark`. Replace the name below with your choice:
+Then select a variant — `Monolith` (light) or `Monolith-dark` (dark). Replace the name below with your choice:
 
 ```bash
-gsettings set org.gnome.desktop.interface gtk-theme   'Monolith-Classic-dark'
+gsettings set org.gnome.desktop.interface gtk-theme   'Monolith-dark'
 gsettings set org.gnome.desktop.interface icon-theme  'Monolith'
-gsettings set org.gnome.shell.extensions.user-theme name 'Monolith-Classic-dark'
+gsettings set org.gnome.shell.extensions.user-theme name 'Monolith-dark'
 ```
 
 Modern GNOME apps ignore theme directories, so link the libadwaita overlay too:
 
 ```bash
 mkdir -p ~/.config/gtk-4.0
-ln -sfn ~/.local/share/themes/Monolith-Classic-dark/gtk-4.0/libadwaita.css ~/.config/gtk-4.0/gtk.css
+ln -sfn ~/.local/share/themes/Monolith-dark/gtk-4.0/libadwaita.css ~/.config/gtk-4.0/gtk.css
 ```
 
 Restart running apps to pick up the change.
@@ -64,7 +64,7 @@ flatpak override --user --filesystem=xdg-data/themes:ro \
 ## Uninstalling
 
 ```bash
-rm -rf ~/.local/share/themes/Monolith-* ~/.local/share/icons/Monolith
+rm -rf ~/.local/share/themes/Monolith ~/.local/share/themes/Monolith-dark ~/.local/share/icons/Monolith
 rm -f  ~/.local/share/gtksourceview-5/styles/Monolith*.xml ~/.config/gtk-4.0/gtk.css
 gsettings reset org.gnome.desktop.interface gtk-theme
 gsettings reset org.gnome.desktop.interface icon-theme

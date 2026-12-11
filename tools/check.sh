@@ -28,8 +28,8 @@ if [ ! -d "$themes" ] || [ -z "$(ls -A "$themes" 2>/dev/null)" ]; then
   "$root/tools/build.sh" >/dev/null
 fi
 
-# 2. Verify all 4 expected theme packages
-EXPECTED_THEMES="Monolith-Classic Monolith-Classic-dark Monolith-Black Monolith-Black-dark"
+# 2. Verify both expected theme packages
+EXPECTED_THEMES="Monolith Monolith-dark"
 REQUIRED_FILES=(
   "index.theme"
   "LICENSE.adw-gtk3"
@@ -72,7 +72,7 @@ for css in "$themes"/*/gtk-*.0/*.css "$themes"/*/gnome-shell/*.css; do
   rel="${css#$themes/}"
 
   # Ensure no unstripped marker comments remain
-  if grep -qE "pitch-accent" "$css"; then
+  if grep -qE "monolith-accent" "$css"; then
     fail "$rel contains unstripped build markers"
     markers_clean=0
   fi
@@ -140,7 +140,7 @@ done
 
 # 5. Editor style schemes: present, well-formed, and free of tinted greys.
 schemes="$root/build/schemes"
-for id in Monolith Monolith-dark Monolith-black; do
+for id in Monolith Monolith-dark; do
   f="$schemes/$id.xml"
   if [ ! -f "$f" ]; then
     fail "style scheme $id.xml missing"
@@ -156,7 +156,7 @@ for id in Monolith Monolith-dark Monolith-black; do
 done
 
 # 6. The theme's defining rule: what sits on an accent matches the window behind it.
-for v in classic-light classic-dark black; do
+for v in light dark; do
   f="$root/build/css/gtk4-$v.css"
   [ -f "$f" ] || continue
   afg="$(sed -n 's/.*--accent-fg-color: \([^;]*\);.*/\1/p' "$f" | head -1)"

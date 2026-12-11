@@ -71,7 +71,7 @@ $card_insensitive_fg_color: if($is-light, darken($insensitive_fg_color, 5%), lig
 @import "gnome-shell/gnome-shell-sass/widgets";
 
 // Accent replacement marker & slider fix
-/* pitch-accent #{$accent-bg-color} #{$accent-fg-color} */
+/* monolith-accent #{$accent-bg-color} #{$accent-fg-color} */
 
 .toggle-switch:checked .handle {
   background: #{$accent-fg-color};

@@ -7,9 +7,8 @@ Monolith uses flat, hand-editable Sass variables per color variant and simple en
 ```
 src/
   colors/
-    _classic-light.scss     Flat variables for Classic light
-    _classic-dark.scss      Flat variables for Classic dark
-    _black.scss             Flat variables for Pitch Black
+    _light.scss             Flat variables for light mode
+    _dark.scss              Flat variables for dark mode
   _emit.scss                GTK 4 token emission mixin
   gtk-4.0/                  GTK 4 entry points
   gtk-3.0/                  GTK 3 base and entry points
@@ -28,11 +27,11 @@ tools/
 
 ## Build Pipeline
 
-The build script compiles 3 CSS variants and assembles 4 theme packages (`Monolith-Classic`, `Monolith-Classic-dark`, `Monolith-Black`, `Monolith-Black-dark`):
+The build script compiles 2 CSS variants (`light`, `dark`) and assembles 2 theme packages (`Monolith`, `Monolith-dark`):
 
-- **GTK 4**: Compiles each variant with `sassc`. Assembles `gtk.css` (with Default base import) for plain GTK 4 apps, and `libadwaita.css` overlay (with prefers-color-scheme media queries for paired themes) for libadwaita apps.
+- **GTK 4**: Compiles each variant with `sassc`. Assembles `gtk.css` (with Default base import) for plain GTK 4 apps, and `libadwaita.css` overlay (with prefers-color-scheme media queries) for libadwaita apps.
 - **GTK 3**: Bundles upstream `adw-gtk3` directly and layers our named-color overrides from `src/gtk-3.0/_base.scss`.
-- **Icon theme**: Copied verbatim into `build/icons/Monolith/`. The set is neutral and variant-independent, so one theme serves all four; `Inherits=Adwaita` covers everything it does not override.
+- **Icon theme**: Copied verbatim into `build/icons/Monolith/`. The set is neutral and variant-independent, so one theme serves both; `Inherits=Adwaita` covers everything it does not override.
 - **Editor schemes**: Rewrites upstream's Adwaita GtkSourceView schemes with our neutral greys and editor surfaces, leaving syntax colors untouched. Output lands in `build/schemes/`.
 - **GNOME Shell**: Compiles from upstream Shell Sass, applying neutral base variables and substituting runtime accent keywords. The User Themes extension loads the resulting `gnome-shell.css` directly.
 
