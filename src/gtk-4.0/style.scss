@@ -1,0 +1,300 @@
+// Shared GTK 4 / libadwaita island layout and backdrop blur
+// Colors come from CSS custom properties so both variants share one sheet
+
+:root {
+  --monolith-gap: 5px;
+  --monolith-island-radius: 15px;
+  --monolith-blur-radius: 24px;
+  --window-radius: 20px; // 15px island + 5px frame
+}
+
+// App windows only (exclude popups, tooltips, DnD, fallbacks, small dialogs)
+$w: "window.csd:not(.popup):not(.tooltip):not(.dnd):not(.solid-csd):not(.ssd):not(.ssd-frame):not(.messagedialog):not(.dialog-window):not(.about):not(.aboutdialog):not(.adaptive-preview):not(.message)";
+
+// Blurred outer window shell
+#{$w} {
+  border-radius: var(--window-radius);
+  background-color: var(--window-shell-bg-color);
+  backdrop-filter: blur(var(--monolith-blur-radius));
+  outline: 1px solid var(--window-outline-color);
+  outline-offset: -1px;
+  transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+#{$w}:backdrop {
+  background-color: var(--window-shell-backdrop-color);
+}
+
+#{$w}.tiled,
+#{$w}.tiled-top,
+#{$w}.tiled-left,
+#{$w}.tiled-right,
+#{$w}.tiled-bottom {
+  --window-radius: 0px;
+  outline: none;
+}
+
+#{$w}.maximized {
+  --window-radius: 0px;
+  outline: none;
+  box-shadow: none;
+}
+
+#{$w}.fullscreen {
+  --window-radius: 0px;
+  --monolith-gap: 0px;
+  --monolith-island-radius: 0px;
+  background-color: var(--window-bg-color);
+  backdrop-filter: none;
+  outline: none;
+  box-shadow: none;
+}
+
+#{$w}.fullscreen.view {
+  background-color: var(--view-bg-color);
+}
+
+#{$w}.fullscreen > dialog-host > widget .sidebar-pane {
+  outline: none;
+}
+
+// Outer 5px frame on dialog-host > widget so AdwDialog dims edge-to-edge
+#{$w} > dialog-host > widget {
+  padding: var(--monolith-gap);
+}
+
+// BreakpointBin has GTK_OVERFLOW_HIDDEN for clipping non-toolbarview roots
+#{$w} > dialog-host > widget > widget {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Split views stay transparent so the 5px gap exposes the blurred shell
+#{$w} > dialog-host > widget overlay-split-view,
+#{$w} > dialog-host > widget overlay-split-view.view,
+#{$w} > dialog-host > widget navigation-split-view,
+#{$w} > dialog-host > widget navigation-split-view.view {
+  background: none;
+}
+
+#{$w} > dialog-host > widget overlay-split-view {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Sidebar islands
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane,
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane {
+  border-radius: var(--monolith-island-radius);
+  box-shadow: none;
+  outline: 1px solid var(--island-border-color);
+  outline-offset: -1px;
+}
+
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane:dir(ltr),
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane:dir(rtl),
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr),
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane:dir(ltr),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane:dir(rtl),
+#{$w} > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane:dir(ltr),
+#{$w} > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane:dir(rtl),
+#{$w} > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane.end:dir(ltr),
+#{$w} > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane.end:dir(rtl),
+#{$w} > dialog-host > widget .sidebar-pane:dir(ltr) banner > revealer > widget,
+#{$w} > dialog-host > widget .sidebar-pane:dir(rtl) banner > revealer > widget,
+#{$w} > dialog-host > widget .sidebar-pane.end:dir(ltr) banner > revealer > widget,
+#{$w} > dialog-host > widget .sidebar-pane.end:dir(rtl) banner > revealer > widget {
+  box-shadow: none;
+}
+
+// Gap on .sidebar-pane avoids double margin when sidebar hides
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(ltr),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane:not(.end):dir(ltr),
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane.end:dir(rtl) {
+  margin-right: var(--monolith-gap);
+}
+
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(rtl),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane:not(.end):dir(rtl),
+#{$w} > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr),
+#{$w} > dialog-host > widget navigation-split-view > .sidebar-pane.end:dir(ltr) {
+  margin-left: var(--monolith-gap);
+}
+
+// Mirror radius onto inner GTK_OVERFLOW_HIDDEN clippers
+#{$w} > dialog-host > widget .sidebar-pane > toolbarview,
+#{$w} > dialog-host > widget .sidebar-pane > navigation-view-page > toolbarview,
+#{$w} > dialog-host > widget .sidebar-pane > navigation-view-page > navigation-view,
+#{$w} > dialog-host > widget .sidebar-pane > scrolledwindow > viewport,
+#{$w} > dialog-host > widget .sidebar-pane > navigation-view-page > scrolledwindow > viewport {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Content islands painted on leaf child so nested 3-pane splits keep blurred gaps
+#{$w} > dialog-host > widget .content-pane > :not(overlay-split-view):not(navigation-split-view):not(navigation-view-page),
+#{$w} > dialog-host > widget .content-pane > navigation-view-page > :not(overlay-split-view):not(navigation-split-view) {
+  background-color: var(--window-bg-color);
+  border-radius: var(--monolith-island-radius);
+}
+
+#{$w}.view > dialog-host > widget .content-pane > :not(overlay-split-view):not(navigation-split-view):not(navigation-view-page),
+#{$w}.view > dialog-host > widget .content-pane > navigation-view-page > :not(overlay-split-view):not(navigation-split-view),
+#{$w} > dialog-host > widget overlay-split-view.view > .content-pane > :not(overlay-split-view):not(navigation-split-view):not(navigation-view-page),
+#{$w} > dialog-host > widget navigation-split-view.view > .content-pane > navigation-view-page > :not(overlay-split-view):not(navigation-split-view),
+#{$w} > dialog-host > widget .content-pane > .view,
+#{$w} > dialog-host > widget .content-pane > navigation-view-page > .view {
+  background-color: var(--view-bg-color);
+}
+
+#{$w} > dialog-host > widget .content-pane > scrolledwindow > viewport,
+#{$w} > dialog-host > widget .content-pane > navigation-view-page > scrolledwindow > viewport {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Collapsed split views
+#{$w} > dialog-host > widget overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > :not(overlay-split-view):not(navigation-split-view) {
+  background-color: var(--window-bg-color);
+  border-radius: var(--monolith-island-radius);
+}
+
+#{$w}.view > dialog-host > widget overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > :not(overlay-split-view):not(navigation-split-view),
+#{$w} > dialog-host > widget overlay-split-view.view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > :not(overlay-split-view):not(navigation-split-view),
+#{$w} > dialog-host > widget overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > .view {
+  background-color: var(--view-bg-color);
+}
+
+#{$w} > dialog-host > widget overlay-split-view > .overlay-pane {
+  border-radius: var(--monolith-island-radius);
+  outline: 1px solid var(--island-border-color);
+  outline-offset: -1px;
+}
+
+#{$w} > dialog-host > widget overlay-split-view > .overlay-pane > toolbarview,
+#{$w} > dialog-host > widget overlay-split-view > .overlay-pane > navigation-view,
+#{$w} > dialog-host > widget overlay-split-view > .overlay-pane > scrolledwindow > viewport {
+  border-radius: var(--monolith-island-radius);
+}
+
+#{$w} > dialog-host > widget navigation-split-view > navigation-view {
+  background-color: var(--window-bg-color);
+  border-radius: var(--monolith-island-radius);
+}
+
+#{$w}.view > dialog-host > widget navigation-split-view > navigation-view,
+#{$w} > dialog-host > widget navigation-split-view.view > navigation-view {
+  background-color: var(--view-bg-color);
+}
+
+// Tab overview
+#{$w} > dialog-host > widget taboverview > .overview {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Single-pane libadwaita windows
+#{$w} > dialog-host > widget > widget > toolbarview,
+#{$w} > dialog-host > widget > widget > navigation-view,
+#{$w} > dialog-host > widget > widget > box,
+#{$w} > dialog-host > widget > widget > scrolledwindow,
+#{$w} > dialog-host > widget > widget > statuspage,
+#{$w} > dialog-host > widget > widget > paned,
+#{$w} > dialog-host > widget > widget > notebook,
+#{$w} > dialog-host > widget > widget > overlay > toolbarview,
+#{$w} > dialog-host > widget > widget > overlay > navigation-view,
+#{$w} > dialog-host > widget > widget > widget > toolbarview,
+#{$w} > dialog-host > widget > widget > widget > navigation-view,
+#{$w} > dialog-host > widget > widget > toastoverlay > toolbarview,
+#{$w} > dialog-host > widget > widget > toastoverlay > navigation-view,
+#{$w} > dialog-host > widget > widget > toastoverlay > overlay > toolbarview,
+#{$w} > dialog-host > widget > widget > toastoverlay > overlay > navigation-view,
+#{$w} > dialog-host > widget > widget > toastoverlay > leaflet > navigation-view,
+#{$w} > dialog-host > widget > widget > toastoverlay > leaflet > toolbarview,
+#{$w} > dialog-host > widget > widget > toastoverlay > box,
+#{$w} > dialog-host > widget > widget > widget > toastoverlay > toolbarview,
+#{$w} > dialog-host > widget > widget > widget > toastoverlay > navigation-view,
+#{$w} > dialog-host > widget > widget > taboverview > widget > toolbarview,
+#{$w} > dialog-host > widget > widget > taboverview > widget > fullscreenbox > toolbarview,
+#{$w} > dialog-host > widget > widget > multi-layout-view > toolbarview,
+#{$w} > dialog-host > widget > widget > multi-layout-view > fullscreenbox > toolbarview,
+#{$w} > dialog-host > widget > widget > multi-layout-view > bottom-sheet > widget > toolbarview,
+#{$w} > dialog-host > widget > widget > bottom-sheet > widget > toolbarview,
+#{$w} > dialog-host > widget > widget > stack > toolbarview,
+#{$w} > dialog-host > widget > widget > stack > navigation-view,
+#{$w} > dialog-host > widget > widget > stack > toastoverlay > leaflet > leaflet > toolbarview,
+#{$w} > dialog-host > widget > widget > stack > toastoverlay > leaflet > toolbarview {
+  background-color: var(--window-bg-color);
+  border-radius: var(--monolith-island-radius);
+}
+
+#{$w}.view > dialog-host > widget > widget > toolbarview,
+#{$w}.view > dialog-host > widget > widget > navigation-view,
+#{$w}.view > dialog-host > widget > widget > box,
+#{$w}.view > dialog-host > widget > widget > scrolledwindow,
+#{$w}.view > dialog-host > widget > widget > toastoverlay > toolbarview,
+#{$w}.view > dialog-host > widget > widget > toastoverlay > navigation-view,
+#{$w} > dialog-host > widget > widget > toolbarview.view,
+#{$w} > dialog-host > widget > widget > toastoverlay > toolbarview.view {
+  background-color: var(--view-bg-color);
+}
+
+#{$w} > dialog-host > widget > widget > bottom-sheet,
+#{$w} > dialog-host > widget > widget > multi-layout-view > bottom-sheet {
+  border-radius: var(--monolith-island-radius);
+}
+
+// Keep internal splits under a shared toolbarview header flush (e.g. Text Editor)
+#{$w} > dialog-host > widget toolbarview overlay-split-view,
+#{$w} > dialog-host > widget toolbarview navigation-split-view {
+  border-radius: 0;
+}
+
+#{$w} > dialog-host > widget toolbarview overlay-split-view > .sidebar-pane,
+#{$w} > dialog-host > widget toolbarview navigation-split-view > .sidebar-pane {
+  margin: 0;
+  border-radius: 0;
+  outline: none;
+}
+
+#{$w} > dialog-host > widget toolbarview overlay-split-view > .sidebar-pane:not(.end):dir(ltr),
+#{$w} > dialog-host > widget toolbarview overlay-split-view > .sidebar-pane.end:dir(rtl),
+#{$w} > dialog-host > widget toolbarview navigation-split-view > .sidebar-pane:not(.end):dir(ltr) {
+  box-shadow: inset -1px 0 var(--sidebar-border-color);
+}
+
+#{$w} > dialog-host > widget toolbarview overlay-split-view > .sidebar-pane:not(.end):dir(rtl),
+#{$w} > dialog-host > widget toolbarview overlay-split-view > .sidebar-pane.end:dir(ltr),
+#{$w} > dialog-host > widget toolbarview navigation-split-view > .sidebar-pane:not(.end):dir(rtl) {
+  box-shadow: inset 1px 0 var(--sidebar-border-color);
+}
+
+#{$w} > dialog-host > widget toolbarview .sidebar-pane > toolbarview,
+#{$w} > dialog-host > widget toolbarview .sidebar-pane > scrolledwindow > viewport,
+#{$w} > dialog-host > widget toolbarview .content-pane > :not(overlay-split-view):not(navigation-split-view):not(navigation-view-page),
+#{$w} > dialog-host > widget toolbarview .content-pane > navigation-view-page > :not(overlay-split-view):not(navigation-split-view) {
+  border-radius: 0;
+}
+
+// Plain GTK 4 windows (no AdwDialogHost)
+#{$w} > headerbar.titlebar,
+#{$w} > .titlebar:not(nothing) {
+  margin: var(--monolith-gap) var(--monolith-gap) 0 var(--monolith-gap);
+  border-radius: var(--monolith-island-radius) var(--monolith-island-radius) 0 0;
+}
+
+#{$w} > :not(dialog-host):not(.titlebar):not(nothing) {
+  margin: 0 var(--monolith-gap) var(--monolith-gap) var(--monolith-gap);
+  background-color: var(--window-bg-color);
+  border-radius: 0 0 var(--monolith-island-radius) var(--monolith-island-radius);
+}
+
+#{$w}.view > :not(dialog-host):not(.titlebar):not(nothing),
+#{$w} > .view:not(dialog-host):not(.titlebar):not(nothing) {
+  background-color: var(--view-bg-color);
+}
+
+// High contrast
+@media (prefers-contrast: more) {
+  :root {
+    --island-border-color: color-mix(in srgb, currentColor 50%, transparent);
+    --window-outline-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+}

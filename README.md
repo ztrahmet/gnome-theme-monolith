@@ -1,8 +1,8 @@
 # Monolith
 
-A clean monochrome GTK and GNOME Shell theme for GNOME ≥ 48.
+A monochrome GTK and GNOME Shell theme for GNOME 51 / GTK 4.24+.
 
-Removes Adwaita's default blue cast on neutral surfaces, restoring a pure neutral gray palette for Light and Dark modes.
+Monolith strips Adwaita's blue tint to restore neutral Light and Dark grays, and frames GTK 4 apps as rounded island panels over a blurred translucent window shell.
 
 | | |
 |---|---|
@@ -14,18 +14,18 @@ Removes Adwaita's default blue cast on neutral surfaces, restoring a pure neutra
 curl -fsSL https://raw.githubusercontent.com/ztrahmet/gnome-theme-monolith/main/install.sh | bash
 ```
 
-This installs the theme and sets up the **`monolith-theme`** CLI manager in `~/.local/bin`.
+This installs the themes, icons, editor schemes, and the `monolith-theme` CLI manager in `~/.local/bin`.
 
 > **Note**: GNOME Shell theming requires the [User Themes](https://extensions.gnome.org/extension/19/user-themes/) extension.
 
 ## Theme Manager
 
-Use `monolith-theme` to manage your installation:
+Manage your installation with `monolith-theme`:
 
 ```bash
 monolith-theme                      # Interactive menu
 monolith-theme --install [Variant]  # Select variant (Monolith or Monolith-dark)
-monolith-theme --status             # View active theme & configuration
+monolith-theme --status             # Show active theme and configuration
 monolith-theme --schemes            # Match GtkSourceView editors to the theme
 monolith-theme --flatpak            # Enable Flatpak theming
 monolith-theme --uninstall          # Revert and uninstall
@@ -33,47 +33,46 @@ monolith-theme --uninstall          # Revert and uninstall
 
 ## Design
 
-Monolith is a recoloring, not a restyling. It takes GNOME's own palette (Light & Dark) and strips the blue cast from neutral surfaces. The accent is a plain neutral gray, and anything drawn on top of it — label text, checkmarks, the switch dot — takes the window's own background color, so accented elements stay monochrome. Status colors (error, warning, success) remain native.
+- **Neutral Palette**: Removes Adwaita's blue cast across Light and Dark surfaces. Accents use neutral gray, and elements drawn on top of accents (labels, checkmarks, switch knobs) match the window background so accents stay monochrome. Status colors (error, warning, success) remain native.
+- **Island Panels and Backdrop Blur**: On GTK 4.24+, application windows use a translucent `backdrop-filter` shell with `20px` outer corners, a `5px` outer frame, and `5px` gaps separating `15px`-rounded sidebar and content islands. Maximized and tiled windows drop outer rounding while keeping the islands; fullscreen collapses framing edge-to-edge.
+- **Icons**: Ships a `Monolith` icon theme that recolors Adwaita folder icons to monochrome and inherits Adwaita for everything else.
+- **Editor Schemes**: Installs matching GtkSourceView schemes for apps like Text Editor and Builder, replacing untouched Adwaita defaults without overriding custom choices. Syntax colors stay native. Use `monolith-theme --schemes` or `--no-schemes` to toggle.
 
-### Icons
+### Lock Screen (Optional)
 
-A **Monolith** icon theme recolors Adwaita's folder icons to match, and inherits Adwaita for everything else. It installs and applies alongside the theme.
-
-### Editor Schemes
-
-GtkSourceView apps (Text Editor, Builder) choose their colour scheme independently of the GTK theme, so their text area otherwise keeps Adwaita's tint. Monolith installs matching schemes alongside the themes, and on install switches any app still on the Adwaita default over to them. A scheme you picked yourself is never overridden. Use `monolith-theme --schemes` to apply everywhere, or `--no-schemes` to revert. Syntax colors stay native.
-
-### Lock Screen (optional)
-
-The lock screen runs with extensions disabled, so it keeps GNOME's default Shell theme. To include it, add `unlock-dialog` to the User Themes extension's session modes:
+The lock screen runs with extensions disabled, so it keeps the default Shell theme. To include it, add `unlock-dialog` to the User Themes extension's session modes:
 
 ```jsonc
 // /usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/metadata.json
 "session-modes": ["user", "unlock-dialog"]
 ```
 
-Log out to apply. A `gnome-shell-extensions` update reverts it.
+Log out to apply. Updating `gnome-shell-extensions` resets this change.
 
-## Building
+## Building and Local Development
 
 ```bash
 make build       # Compile and assemble themes in build/themes/
-make check       # Run the test suite
-make install     # Install from source
+make check       # Run QA validation checks
+make dev         # Full local dev setup (build, check, install + monolith-theme)
+make dev-release # Pre-release test (build, package dist/, verify checksum, install archive)
+make install     # Full install from local source
 make dist        # Create release archives in dist/
-make clean       # Clean build artifacts
-make preview     # Regenerate docs/previews/ (needs ImageMagick)
+make clean       # Remove build and dist artifacts
+make preview     # Regenerate docs/previews/ (requires ImageMagick)
 ```
+
+For quick iteration from a local checkout without touching GitHub releases, run `tools/dev-setup.sh` directly (see `tools/dev-setup.sh --help` for flags like `--skip-check`, `--archive`, or selecting a variant).
 
 **Requirements**: `sassc`, `make`, `curl`, `tar`, `zip`.
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Source layout and build pipeline.
-- [docs/PALETTE.md](docs/PALETTE.md) — Color tokens and design rules.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Source layout and build pipeline.
+- [docs/PALETTE.md](docs/PALETTE.md): Color tokens and design rules.
 
-## License & Credits
+## License and Credits
 
-- GTK 3 is based on [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (LGPL-2.1-only).
+- GTK 3 base from [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (LGPL-2.1-only).
 - Upstream assets from [libadwaita](https://gitlab.gnome.org/GNOME/libadwaita) and [gnome-shell](https://gitlab.gnome.org/GNOME/gnome-shell).
 - Licensed under **GPL-3.0-or-later** (see [LICENSE](LICENSE)).

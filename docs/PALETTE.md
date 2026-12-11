@@ -1,24 +1,26 @@
 # Palette Reference
 
-Monolith defines its color palettes directly as flat Sass variables under `src/colors/`.
+Color palettes live as flat, hand-editable Sass variables in `src/colors/_light.scss` and `src/colors/_dark.scss`.
 
 ## Variants
 
-Monolith de-tints GNOME Adwaita neutral tokens, removing the subtle blue cast to produce clean neutral grays in both light (`_light.scss`) and dark (`_dark.scss`) variants.
+Monolith removes the blue cast from GNOME Adwaita's neutral surfaces to produce pure gray palettes in Light (`_light.scss`) and Dark (`_dark.scss`) modes.
 
-## Structure
+## Token Groups
 
-Every file in `src/colors/` defines the same flat variables, grouped by where they land:
+Both palette files define the same flat variables:
 
-- **GTK named colors**: Surface and foreground tokens (`$window-bg-color`, `$view-bg-color`, `$headerbar-bg-color`, `$sidebar-bg-color`, `$card-bg-color`, `$dialog-bg-color`, etc.).
-- **Custom properties**: Toggles, overview background, and border opacity.
-- **Palette tokens**: De-tinted neutral values for GNOME's numbered scales (`$light-1` .. `$light-5`, `$dark-1` .. `$dark-5`).
-- **Chrome overrides**: Hardcoded libadwaita element colors (toasts, tooltips, window outlines).
-- **GTK 3 specifics**: Borders and insensitive state colors.
-- **GNOME Shell bases**: Base colors for the Shell panel, cards, and overlay surfaces.
+- **GTK named colors**: Window, view, headerbar, sidebar, secondary sidebar, card, dialog, popover, thumbnail, shade, and accent surfaces.
+- **Custom properties**: Active toggle colors, overview background, and border opacity.
+- **Neutral ramp**: De-tinted neutral steps (`$light-1` through `$light-5`, `$dark-1` through `$dark-5`).
+- **Chrome overrides**: Hardcoded libadwaita elements (toasts, tooltips, window outline).
+- **Island and blur shell**: Translucent window shell tints (`$window-shell-bg-color`, `$window-shell-backdrop-color`) and sidebar island border (`$island-border-color`) used by `src/gtk-4.0/style.scss`.
+- **GTK 3**: Border and insensitive state colors.
+- **GNOME Shell**: Base surfaces for the Shell panel, cards, OSD, and overview.
 
 ## Invariants
 
-- **Monochrome Accent**: `$accent-fg-color` always equals `$window-bg-color`, so whatever sits on an accented surface matches the window behind it. Verified by `tools/check.sh`.
-- **Native Status Colors**: Error, warning, and success colors remain native — nothing under `src/` emits them.
-- **Direct Hand-Editing**: Colors are maintained directly in their respective files under `src/colors/` without nested maps or helper functions.
+- **Monochrome Accent**: `$accent-fg-color` always equals `$window-bg-color`, so content drawn on an accented surface matches the window background. Checked by `tools/check.sh`.
+- **Opaque `--window-bg-color`**: Window translucency uses dedicated `--window-shell-*` tokens instead of modifying `--window-bg-color`, keeping dialogs, sheets, banners, and accent foregrounds opaque.
+- **Native Status Colors**: Error, warning, success, and destructive colors stay native and are never emitted by `src/`.
+- **Flat Variables**: Colors are edited directly without nested Sass maps or color-generation helpers.

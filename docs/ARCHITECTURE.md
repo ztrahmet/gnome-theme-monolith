@@ -1,43 +1,49 @@
 # Architecture
 
-Monolith uses flat, hand-editable Sass variables per color variant and simple entry points for each desktop subsystem.
+Monolith keeps color definitions as flat Sass variables per variant, paired with small entry points for each desktop target and a shared GTK 4 layout stylesheet.
 
 ## Source Tree
 
 ```
 src/
   colors/
-    _light.scss             Flat variables for light mode
-    _dark.scss              Flat variables for dark mode
-  _emit.scss                GTK 4 token emission mixin
-  gtk-4.0/                  GTK 4 entry points
-  gtk-3.0/                  GTK 3 base and entry points
-  gnome-shell/              GNOME Shell base and entry points
-  icons/                    Monochrome folder icons + icon theme metadata
-  index.theme.in            Theme metadata template
-install.sh                  Dual-role installer & CLI manager
+    _light.scss       Flat palette variables for light mode
+    _dark.scss        Flat palette variables for dark mode
+  _emit.scss          GTK 4 token emission mixin
+  gtk-4.0/
+    light.scss        Light token entry point
+    dark.scss         Dark token entry point
+    style.scss        Shared island-panel and backdrop-blur styles
+  gtk-3.0/            GTK 3 override base and entry points
+  gnome-shell/        GNOME Shell base and entry points
+  icons/              Monochrome folder icons and icon theme metadata
+  index.theme.in      Theme metadata template
+  README.dist.md      Archive manual-install guide
+install.sh            End-user installer and monolith-theme CLI manager
 tools/
-  build.sh                  Sass compilation & theme tree assembly
-  check.sh                  Pure Bash QA check script
-  schemes.sh                GtkSourceView scheme generation
-  preview.sh                Renders docs/previews/ from the compiled palette
-  fetch-upstream.sh         Fetches pinned upstream sources
-  package.sh                Builds release packages
+  build.sh            Sass compilation and theme assembly
+  check.sh            QA validation suite
+  dev-setup.sh        Local development and pre-release installer
+  fetch-upstream.sh   Fetches pinned upstream sources into vendor/
+  package.sh          Creates release archives and SHA256SUMS in dist/
+  preview.sh          Renders docs/previews/ from compiled CSS and icons
+  schemes.sh          Generates GtkSourceView style schemes
 ```
 
 ## Build Pipeline
 
-The build script compiles 2 CSS variants (`light`, `dark`) and assembles 2 theme packages (`Monolith`, `Monolith-dark`):
+`tools/build.sh` compiles the `light` and `dark` variants and assembles two theme packages (`Monolith` and `Monolith-dark`):
 
-- **GTK 4**: Compiles each variant with `sassc`. Assembles `gtk.css` (with Default base import) for plain GTK 4 apps, and `libadwaita.css` overlay (with prefers-color-scheme media queries) for libadwaita apps.
-- **GTK 3**: Bundles upstream `adw-gtk3` directly and layers our named-color overrides from `src/gtk-3.0/_base.scss`.
-- **Icon theme**: Copied verbatim into `build/icons/Monolith/`. The set is neutral and variant-independent, so one theme serves both; `Inherits=Adwaita` covers everything it does not override.
-- **Editor schemes**: Rewrites upstream's Adwaita GtkSourceView schemes with our neutral greys and editor surfaces, leaving syntax colors untouched. Output lands in `build/schemes/`.
-- **GNOME Shell**: Compiles from upstream Shell Sass, applying neutral base variables and substituting runtime accent keywords. The User Themes extension loads the resulting `gnome-shell.css` directly.
+- **GTK 4**: Compiles `light.scss`, `dark.scss`, and the shared `style.scss` with `sassc`. For plain GTK 4 apps, `gtk.css` and `gtk-dark.css` import GTK's Default base followed by variant tokens and `gtk4-style.css`. For libadwaita apps, `libadwaita.css` emits the active variant's tokens, wraps the opposite variant in `@media (prefers-color-scheme: ...)`, and appends `gtk4-style.css` once so structural rules stay deduplicated and react to live theme switching.
+- **GTK 3**: Bundles upstream `adw-gtk3` and appends our named-color overrides from `src/gtk-3.0/_base.scss`.
+- **GNOME Shell**: Compiles upstream Shell Sass with neutral base variables and substitutes runtime `-st-accent-*` keywords with literal monochrome hex values.
+- **Icons**: Copies `src/icons/` into `build/icons/Monolith/` (preserving symlinks); one neutral set serves both variants and inherits Adwaita for non-overridden icons.
+- **Editor Schemes**: Substitutes neutral grays and editor surfaces into upstream Adwaita GtkSourceView schemes in `build/schemes/`, leaving syntax colors untouched.
 
-## Key Rules
+## Design Rules
 
-1. **User Overlay for libadwaita**: Modern GNOME apps ignore theme directories; `install.sh` symlinks `~/.config/gtk-4.0/gtk.css` to the active theme's `libadwaita.css`.
-2. **Self-Contained GTK 3**: Bundling `adw-gtk3` avoids runtime import failures and system dependency issues.
-3. **Native Status Colors**: Status colors (error, warning, success) are preserved native across all themes.
-4. **Editor Schemes Adopt Only Defaults**: Schemes install with the themes and replace an app's untouched Adwaita default. Any scheme the user chose themselves is left alone.
+1. **Libadwaita User Overlay**: Libadwaita ignores `~/.local/share/themes`; `install.sh` symlinks `~/.config/gtk-4.0/gtk.css` to the active theme's `libadwaita.css`.
+2. **Variant-Independent GTK 4 Layout**: `src/gtk-4.0/style.scss` resolves all colors through CSS custom properties (`--window-shell-bg-color`, `--island-border-color`, `--window-bg-color`, etc.) rather than duplicating rules per variant.
+3. **Self-Contained GTK 3**: Bundling `adw-gtk3` avoids runtime `@import` failures across distros.
+4. **Native Status Colors**: Error, warning, success, and destructive colors are never overridden.
+5. **Non-Intrusive Editor Schemes**: Installation only replaces untouched Adwaita defaults; user-chosen schemes are preserved.

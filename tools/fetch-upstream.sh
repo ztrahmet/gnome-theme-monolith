@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monolith — fetch pinned upstream Adwaita and GNOME Shell sources into vendor/.
+# Fetch pinned upstream sources into vendor/
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,10 +24,7 @@ fetch() {
   cp -r "$tmp/$path" "$dest"
 }
 
-# adw-gtk3 is bundled rather than imported: GTK 3 has no resource path for it,
-# so an @import would need an absolute path resolved on the build machine, and
-# GTK 3 discards the whole stylesheet when an @import fails. Vendoring it keeps
-# the shipped theme self-contained. LGPL-2.1-only; its LICENSE ships with us.
+# Vendor adw-gtk3 so GTK 3 output stays self-contained (LGPL-2.1-only)
 fetch_adw_gtk3() {
   local tag="v6.5" tmp
   tmp="$(mktemp -d)"
@@ -46,9 +43,9 @@ fetch_adw_gtk3() {
 }
 
 mkdir -p "$vendor"
-fetch GNOME/libadwaita  1.10.0 src/stylesheet "$vendor/libadwaita"
-fetch GNOME/gnome-shell 51.1   data/theme     "$vendor/gnome-shell"
-fetch GNOME/gtksourceview 5.22.0 data/styles "$vendor/gtksourceview"
+fetch GNOME/libadwaita    1.10.0 src/stylesheet "$vendor/libadwaita"
+fetch GNOME/gnome-shell   51.1   data/theme     "$vendor/gnome-shell"
+fetch GNOME/gtksourceview 5.22.0 data/styles    "$vendor/gtksourceview"
 
 fetch_adw_gtk3
 

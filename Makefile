@@ -1,6 +1,6 @@
 NAME := Monolith
 
-.PHONY: all fetch build check install uninstall dist preview clean distclean
+.PHONY: all fetch build check dev dev-release install uninstall dist preview clean distclean
 
 all: build
 
@@ -16,6 +16,12 @@ vendor:
 check: build
 	@tools/check.sh
 
+dev:
+	@tools/dev-setup.sh
+
+dev-release:
+	@tools/dev-setup.sh --archive
+
 dist: build
 	@tools/package.sh
 
@@ -23,7 +29,7 @@ preview: build
 	@tools/preview.sh
 
 install: build
-	@./install.sh --install
+	@tools/dev-setup.sh --no-build --skip-check
 
 uninstall:
 	@./install.sh --uninstall

@@ -1,28 +1,23 @@
 #!/usr/bin/env bash
-# Monolith — installer and theme manager.
+# Monolith installer and theme manager
 #
-# One file, two roles, chosen by the name it is invoked under.
-#
+# Modes (selected by argv0):
 #   curl -fsSL https://raw.githubusercontent.com/ztrahmet/gnome-theme-monolith/main/install.sh | bash
-#     Installs, or updates an existing install. Never prompts — a menu piped
-#     from curl has no dependable way to read a keypress. It also installs the
-#     manager below.
-#
+#     Non-interactive install or update, plus installs monolith-theme in ~/.local/bin
 #   monolith-theme
-#     The manager, in ~/.local/bin. Switch light/dark, manage Flatpak access,
-#     update, or uninstall.
+#     Interactive CLI manager (switch variant, editor schemes, Flatpak, update, uninstall)
 #
-# Flags work in either role:
+# Flags:
 #   --install [Variant] install or update, then apply Monolith or Monolith-dark
 #   --uninstall         remove everything and revert
 #   --flatpak           grant Flatpak apps access
-#   --no-flatpak        revoke it
-#   --schemes [Scheme]  apply the Monolith editor scheme to GtkSourceView apps
-#   --no-schemes        return those apps to their own default
-#   --status            show what is currently active
+#   --no-flatpak        revoke Flatpak access
+#   --schemes [Scheme]  apply Monolith editor scheme to GtkSourceView apps
+#   --no-schemes        reset editor apps to their default scheme
+#   --status            show active theme and configuration
 #
 # Environment:
-#   MONOLITH_VERSION    install a specific tag instead of the latest
+#   MONOLITH_VERSION    install a specific tag instead of latest
 #   MONOLITH_THEME      variant to select (Monolith or Monolith-dark)
 #   MONOLITH_ARCHIVE    install from a local archive instead of downloading
 #   MONOLITH_FLATPAK    1 to grant Flatpak access, 0 to skip
@@ -36,10 +31,7 @@ overlay="$config/gtk-4.0/gtk.css"
 ICONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 SCHEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gtksourceview-5/styles"
 
-# Apps exposing a GtkSourceView scheme setting, as schema:key. A schema that is
-# not installed is skipped, so listing an app you do not have costs nothing.
-# Matching on key name alone would catch org.gnome.desktop.interface color-scheme,
-# which is the desktop light/dark preference and must never be touched.
+# GtkSourceView apps as schema:key (missing schemas are skipped)
 SCHEME_APPS="
 org.gnome.TextEditor:style-scheme
 org.gnome.builder.editor:style-scheme-name
@@ -51,18 +43,13 @@ org.gnome.Devhelp.state.main.content:style-scheme
 org.gnome.sourceview.preferences:style-scheme
 "
 
-# ~/bin is honoured when it already exists, since a user who made it usually
-# has it on PATH; otherwise the XDG location.
 if [ -d "$HOME/bin" ] && [ ! -d "$HOME/.local/bin" ]; then bindir="$HOME/bin"
 else bindir="$HOME/.local/bin"; fi
 manager="$bindir/monolith-theme"
 
-# Piped from curl there is no script file, so BASH_SOURCE is unset; fall back to
-# the working directory, where a checkout's build/themes may still be found.
 self="${BASH_SOURCE[0]:-}"
 here="$(cd "$(dirname "${self:-$PWD}")" 2>/dev/null && pwd || echo "$PWD")"
 
-# Invoked as monolith-theme it manages an install; anything else installs one.
 case "$(basename "${0:-bash}")" in
   monolith-theme) ROLE=manager ;;
   *)              ROLE=bootstrap ;;
@@ -73,7 +60,7 @@ work=""
 themes_src=""
 manager_ok=0
 
-# ---------------------------------------------------------------- appearance
+# Terminal output
 if [ -t 1 ]; then
   B=$'\e[1m'; D=$'\e[2m'; R=$'\e[0m'; INV=$'\e[7m'
   GRN=$'\e[32m'; YEL=$'\e[33m'; RED=$'\e[31m'; CYN=$'\e[36m'
@@ -83,16 +70,12 @@ fi
 hide() { [ -t 1 ] && printf '\e[?25l'; }
 show() { [ -t 1 ] && printf '\e[?25h'; }
 
-# Prompts read from the controlling terminal, which survives even when stdin is
-# something else. With no terminal at all they fall back to defaults.
 TTY=""
 if [ -t 0 ]; then TTY="/dev/stdin"
 elif [ -r /dev/tty ] && [ -t 1 ]; then TTY="/dev/tty"
 fi
 
-# `read -rsn1` turns echo off for the duration of the read. Interrupted
-# mid-read, the terminal keeps those settings and looks dead, so the original
-# state is saved up front and restored unconditionally on exit.
+# Save and restore stty state in case read -rsn1 is interrupted
 TTY_STATE=""
 [ -n "$TTY" ] && TTY_STATE="$(stty -g <"$TTY" 2>/dev/null || true)"
 cleanup() {
@@ -104,19 +87,19 @@ cleanup() {
 }
 on_interrupt() {
   cleanup
-  printf '\n  %sCancelled — nothing further was changed.%s\n' "$D" "$R"
+  printf '\n  %sCancelled - nothing further was changed.%s\n' "$D" "$R"
   exit 130
 }
 trap on_interrupt INT TERM
 trap cleanup EXIT
 
-ok()   { printf '  %s✓%s %s\n' "$GRN" "$R" "$1"; }
+ok()   { printf '  %s+%s %s\n' "$GRN" "$R" "$1"; }
 warn() { printf '  %s!%s %s\n' "$YEL" "$R" "$1"; }
-err()  { printf '  %s✗%s %s\n' "$RED" "$R" "$1"; }
+err()  { printf '  %sx%s %s\n' "$RED" "$R" "$1"; }
 die()  { err "$1"; exit 1; }
 step() { printf '\n%s%s%s\n' "$B" "$1" "$R"; }
 
-# ------------------------------------------------------------------- widgets
+# Interactive widgets
 CHOICE=""
 menu() {
   local prompt="$1"; shift
@@ -131,7 +114,7 @@ menu() {
     for i in "${!items[@]}"; do
       label="${items[$i]%%|*}"; desc="${items[$i]#*|}"
       if [ "$i" -eq "$cur" ]; then
-        printf '\e[2K  %s❯ %-18s%s %s%s%s\n' "$CYN" "$label" "$R" "$D" "$desc" "$R"
+        printf '\e[2K  %s> %-18s%s %s%s%s\n' "$CYN" "$label" "$R" "$D" "$desc" "$R"
       else
         printf '\e[2K    %-18s %s%s%s\n' "$label" "$D" "$desc" "$R"
       fi
@@ -157,7 +140,6 @@ menu() {
 confirm() {
   local q="$1" def="${2:-y}" cur key
   [ "$def" = "y" ] && cur=0 || cur=1
-  # A command-line flag is itself the consent, so prompts are not re-asked.
   [ "$assume_yes" -eq 1 ] && return 0
   if [ -z "$TTY" ]; then [ "$def" = "y" ]; return $?; fi
 
@@ -184,7 +166,7 @@ confirm() {
   [ "$cur" -eq 0 ]
 }
 
-# ------------------------------------------------------------------- helpers
+# Helpers
 scheme_now() {
   [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" = "'default'" ] \
     && echo light || echo dark
@@ -202,8 +184,6 @@ installed_themes() {
 }
 is_installed() { [ -n "$(installed_themes)" ]; }
 
-# A theme is only usable if it is whole; a half-finished copy would apply
-# cleanly and then look broken.
 REQUIRED_FILES="index.theme LICENSE.adw-gtk3 gtk-3.0/gtk.css gtk-3.0/gtk-dark.css gtk-3.0/assets gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css gnome-shell/gnome-shell.css"
 incomplete_themes() {
   local tree f
@@ -216,26 +196,23 @@ incomplete_themes() {
 
 preflight() {
   if [ "$(id -u)" -eq 0 ]; then
-    err "Running as root. This installs into your own home directory —"
-    printf '    %sre-run it as your normal user, without sudo.%s\n' "$D" "$R"
+    err "Running as root. This installs into your own home directory:"
+    printf '    %sre-run as your normal user, without sudo.%s\n' "$D" "$R"
     exit 1
   fi
   if ! gsettings writable org.gnome.shell.extensions.user-theme name >/dev/null 2>&1; then
-    warn "User Themes extension not detected — the Shell theme cannot be applied."
+    warn "User Themes extension not detected; the Shell theme cannot be applied."
     printf '    %sInstall it from extensions.gnome.org, then run this again.%s\n' "$D" "$R"
   fi
-  command -v gnome-shell >/dev/null || warn "GNOME Shell not found — is this a GNOME session?"
+  command -v gnome-shell >/dev/null || warn "GNOME Shell not found; is this a GNOME session?"
 }
 
-# Failures are reported by the caller with context, so the tool's own message is
-# suppressed to avoid printing the same problem twice.
-fetch() {  # url dest
+fetch() {
   if command -v curl >/dev/null; then curl -fsSL --retry 2 -o "$2" "$1" 2>/dev/null
   else wget -qO "$2" "$1" 2>/dev/null; fi
 }
 
-# Themes come from whichever of these is available: an explicit archive, a
-# directory beside the script (a checkout), or the latest published release.
+# Source resolution: explicit archive -> local checkout -> latest GitHub release
 resolve_source() {
   [ -n "$themes_src" ] && return 0
 
@@ -255,8 +232,7 @@ resolve_source() {
     local tag="${MONOLITH_VERSION:-}" version url
     work="${work:-$(mktemp -d)}"
     if [ -z "$tag" ]; then
-      # /releases/latest omits pre-releases, so fall back to the full list and
-      # take the newest entry.
+      # Fall back to /releases when only pre-releases exist
       fetch "https://api.github.com/repos/$REPO/releases/latest" "$work/rel.json" \
         || fetch "https://api.github.com/repos/$REPO/releases" "$work/rel.json" \
         || die "Could not reach GitHub. Check your connection, or set MONOLITH_VERSION."
@@ -270,15 +246,13 @@ resolve_source() {
     fetch "$url" "$work/monolith.tar.xz" || die "Download failed: $url"
     archive="$work/monolith.tar.xz"
 
-    # Catches a truncated or corrupted download; not a defence against a bad
-    # release, since the checksum is published in the same place.
     if fetch "https://github.com/$REPO/releases/download/$tag/SHA256SUMS" "$work/SHA256SUMS" 2>/dev/null \
        && command -v sha256sum >/dev/null; then
       local expected actual
       expected="$(awk -v f="Monolith-$version.tar.xz" '$2 == f || $2 == "*"f {print $1}' "$work/SHA256SUMS" | head -1)"
       actual="$(sha256sum "$archive" | cut -d' ' -f1)"
       [ -n "$expected" ] && [ "$expected" != "$actual" ] \
-        && die "Checksum mismatch — the download is corrupt. Try again."
+        && die "Checksum mismatch; the download is corrupt. Try again."
       [ -n "$expected" ] && ok "checksum verified"
     else
       warn "no checksum published; skipping verification"
@@ -292,7 +266,7 @@ resolve_source() {
   ok "$(find "$themes_src" -maxdepth 1 -mindepth 1 -type d | wc -l) themes ready"
 }
 
-# --------------------------------------------------------------------- actions
+# Actions
 install_themes() {
   resolve_source || return 1
   step "Installing themes"
@@ -306,21 +280,20 @@ install_themes() {
   mkdir -p "$dest" || { err "Cannot write to $dest"; return 1; }
   rm -rf "${dest:?}"/.Monolith*.incoming.* 2>/dev/null
 
-  # Each theme is staged and swapped in, so a failure part-way cannot destroy a
-  # working install.
+  # Stage each theme before swapping into place
   local n=0 name staging
   for tree in "${found[@]}"; do
     name="$(basename "$tree")"
     staging="$dest/.$name.incoming.$$"
     rm -rf "$staging"
     if ! cp -r "$tree" "$staging" 2>/dev/null; then
-      rm -rf "$staging"; err "Could not copy $name — left the existing one alone."; return 1
+      rm -rf "$staging"; err "Could not copy $name; left the existing one alone."; return 1
     fi
     rm -rf "${dest:?}/$name"
     mv "$staging" "$dest/$name"
     n=$((n + 1))
   done
-  ok "$n themes → $dest"
+  ok "$n themes -> $dest"
 }
 
 apply_theme() {
@@ -341,7 +314,7 @@ apply_theme() {
     gsettings set org.gnome.shell.extensions.user-theme name "$variant"
     ok "Shell theme set"
   else
-    warn "Shell theme skipped — User Themes extension not installed"
+    warn "Shell theme skipped (User Themes extension not installed)"
   fi
 
   apply_icons
@@ -351,7 +324,6 @@ apply_theme() {
     mkdir -p "$config/gtk-4.0"
     if [ -e "$overlay" ] && [ ! -L "$overlay" ]; then
       warn "$overlay already exists and is not ours"
-      # Only save a backup if not already backed up from before Monolith
       if [ ! -e "$overlay.before-monolith" ]; then
         if confirm "Back it up and replace it?" y; then
           mv "$overlay" "$overlay.before-monolith"
@@ -365,7 +337,7 @@ apply_theme() {
       fi
     fi
     ln -sfn "$src" "$overlay"
-    ok "GTK 4 overlay linked — follows the light/dark setting"
+    ok "GTK 4 overlay linked (follows light/dark setting)"
   fi
   printf '\n  %sRestart running GTK apps to pick up the change.%s\n' "$D" "$R"
 }
@@ -373,7 +345,7 @@ apply_theme() {
 flatpak_support() {
   local enable="$1"
   step "Flatpak"
-  command -v flatpak >/dev/null || { warn "flatpak not installed — nothing to do."; return 0; }
+  command -v flatpak >/dev/null || { warn "flatpak not installed; nothing to do."; return 0; }
 
   if [ "$enable" = "off" ]; then
     flatpak override --user --nofilesystem=xdg-data/themes \
@@ -384,20 +356,16 @@ flatpak_support() {
     return 0
   fi
 
-  # Flatpak apps see neither the themes directory nor the GTK 4 overlay unless
-  # granted read-only access to both.
   flatpak override --user --filesystem=xdg-data/themes:ro \
                           --filesystem=xdg-config/gtk-4.0:ro \
                           --filesystem=xdg-config/gtk-3.0:ro 2>/dev/null \
     && ok "Granted read-only access to themes and GTK config" \
-    || { err "Could not set overrides — run as your user, without sudo."; return 1; }
+    || { err "Could not set overrides; run as your user, without sudo."; return 1; }
   [ -d "$HOME/.themes" ] && flatpak override --user --filesystem="$HOME/.themes:ro" 2>/dev/null \
     && ok "~/.themes also shared"
   printf '    %sRestart Flatpak apps for this to take effect.%s\n' "$D" "$R"
 }
 
-# Editor schemes ship with the themes. On install they replace an untouched
-# Adwaita default only; a scheme the user picked themselves is never overridden.
 scheme_for() {
   case "$1" in
     *-dark) echo Monolith-dark ;;
@@ -407,7 +375,6 @@ scheme_for() {
 
 schemes_installed() { [ -e "$SCHEMES_DIR/Monolith.xml" ]; }
 
-# Themes and schemes install together, so both entry points stay in step.
 install_payload() {
   install_themes || return 1
   install_icons "$(dirname "$themes_src")/icons"
@@ -418,14 +385,14 @@ install_payload() {
 
 icons_installed() { [ -d "$ICONS_DIR/Monolith" ]; }
 
-install_icons() {  # source-dir
+install_icons() {
   [ -d "$1/Monolith" ] || return 0
   mkdir -p "$ICONS_DIR" || { warn "Could not create $ICONS_DIR"; return 0; }
   rm -rf "$ICONS_DIR/Monolith"
-  # -a keeps the folder-open symlink a symlink.
+  # -a preserves folder-open symlink
   cp -a "$1/Monolith" "$ICONS_DIR/" 2>/dev/null \
     || { warn "Could not install the icon theme."; return 0; }
-  ok "icon theme → $ICONS_DIR/Monolith"
+  ok "icon theme -> $ICONS_DIR/Monolith"
 }
 
 apply_icons() {
@@ -441,17 +408,15 @@ remove_icons() {
   rm -rf "$ICONS_DIR/Monolith"
 }
 
-install_schemes() {  # source-dir
+install_schemes() {
   [ -d "$1" ] || return 0
   mkdir -p "$SCHEMES_DIR" || { warn "Could not create $SCHEMES_DIR"; return 0; }
   cp -f "$1"/Monolith*.xml "$SCHEMES_DIR/" 2>/dev/null \
     || { warn "Could not install the editor schemes."; return 0; }
-  ok "editor schemes → $SCHEMES_DIR"
+  ok "editor schemes -> $SCHEMES_DIR"
 }
 
-# Walks the apps that expose the setting, applies one action, and reports how
-# many were touched. Apps without the schema installed are skipped.
-each_scheme_app() {  # action [id]
+each_scheme_app() {
   local action="$1" id="${2:-}" entry schema key cur n=0
   for entry in $SCHEME_APPS; do
     schema="${entry%%:*}"; key="${entry#*:}"
@@ -474,8 +439,7 @@ apply_schemes() {
   else warn "No installed app exposes an editor scheme setting."; fi
 }
 
-# On install we only replace an untouched Adwaita default. Anything the user
-# deliberately picked is left alone.
+# Only replace untouched Adwaita defaults; keep custom user choices
 adopt_schemes() {
   local n; n="$(each_scheme_app adopt "$1")"
   [ "$n" -gt 0 ] && ok "$1 set in $n app(s) still on Adwaita"
@@ -490,20 +454,17 @@ remove_schemes() {
   rmdir "$SCHEMES_DIR" 2>/dev/null || true
 }
 
-# The manager is this same script: a checkout copies itself, a curl run fetches
-# a fresh copy. Either way one file, never a stale duplicate.
 install_manager() {
-  mkdir -p "$bindir" || { warn "Could not create $bindir — skipping the manager."; return 0; }
-  # Piped from curl there is no local file to copy, so a fresh one is fetched.
+  mkdir -p "$bindir" || { warn "Could not create $bindir; skipping manager."; return 0; }
   if [ -n "$self" ] && [ -r "$self" ]; then
-    cp "$self" "$manager" || { warn "Could not write $manager — skipping."; return 0; }
+    cp "$self" "$manager" || { warn "Could not write $manager; skipping."; return 0; }
   else
     fetch "$RAW_URL" "$manager" \
-      || { rm -f "$manager"; warn "Could not download the manager — the themes are installed regardless."; return 0; }
+      || { rm -f "$manager"; warn "Could not download manager; themes are installed regardless."; return 0; }
   fi
   chmod +x "$manager"
   manager_ok=1
-  ok "manager → $manager"
+  ok "manager -> $manager"
   case ":$PATH:" in
     *":$bindir:"*) ;;
     *) warn "$bindir is not on your PATH"
@@ -513,8 +474,6 @@ install_manager() {
 
 do_uninstall() {
   step "Uninstall"
-  # Returns non-zero when nothing was done, so the caller can tell a completed
-  # uninstall from a cancelled one.
   confirm "Remove all Monolith themes and revert the selection?" n || { warn "Cancelled."; return 1; }
 
   gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
@@ -542,8 +501,6 @@ do_uninstall() {
     fi
   fi
 
-  # Removed last: on the manager's own path this is the running file, which
-  # bash has already read into memory.
   [ -e "$manager" ] && { rm -f "$manager"; ok "Removed $manager"; }
   ok "Done."
 }
@@ -577,7 +534,6 @@ show_status() {
   fi
 }
 
-# Re-running is how you update, so keep whatever is already selected.
 default_theme() {
   local current
   [ -n "${MONOLITH_THEME:-}" ] && { echo "$MONOLITH_THEME"; return; }
@@ -588,29 +544,25 @@ default_theme() {
   esac
 }
 
-# ------------------------------------------------------------------ bootstrap
-# One shot: install or update, then hand over to the manager. Never interactive,
-# because piped from curl there is no dependable way to ask anything.
+# Bootstrap mode (non-interactive)
 run_bootstrap() {
   local updating=0
   is_installed && updating=1
 
   if [ "$updating" -eq 1 ]; then
-    printf '\n%sMonolith%s %supdating an existing install%s\n' "$B" "$R" "$D" "$R"
+    printf '\n%sMonolith%s %supdating existing install%s\n' "$B" "$R" "$D" "$R"
   else
-    printf '\n%sMonolith%s %sa monochrome GTK and GNOME Shell theme%s\n' "$B" "$R" "$D" "$R"
+    printf '\n%sMonolith%s %smonochrome GTK and GNOME Shell theme%s\n' "$B" "$R" "$D" "$R"
   fi
   preflight
 
   local broken
   broken="$(incomplete_themes | tr '\n' ' ')"
-  [ -n "$broken" ] && warn "incomplete install detected ($broken) — replacing it"
+  [ -n "$broken" ] && warn "incomplete install detected ($broken); replacing it"
 
   install_payload || exit 1
   apply_theme "$(default_theme)" || exit 1
 
-  # On a first install Flatpak access is granted by default; on an update the
-  # existing choice is left alone.
   case "${MONOLITH_FLATPAK:-auto}" in
     1) flatpak_support on ;;
     0) ;;
@@ -629,10 +581,10 @@ run_bootstrap() {
   fi
 }
 
-# -------------------------------------------------------------------- manager
+# Manager mode (interactive)
 flatpak_flow() {
   if ! command -v flatpak >/dev/null; then
-    step "Flatpak"; warn "flatpak is not installed — nothing to configure."; return 0
+    step "Flatpak"; warn "flatpak is not installed; nothing to configure."; return 0
   fi
   local state="not granted"
   [ -n "$(flatpak override --user --show 2>/dev/null)" ] && state="granted"
@@ -679,8 +631,6 @@ scheme_flow() {
   esac
 }
 
-# Updating means fetching a newer release, which is the installer's job, so it
-# is handed back rather than duplicated here.
 update_flow() {
   step "Update"
   local broken
@@ -729,7 +679,7 @@ run_manager() {
   echo
 }
 
-# ---------------------------------------------------------------------- flags
+# CLI flags
 case "${1:-}" in
   --install)       assume_yes=1; preflight
                    install_payload && apply_theme "${2:-$(default_theme)}"; exit $? ;;
@@ -741,9 +691,9 @@ case "${1:-}" in
                    apply_schemes "$want"; exit $? ;;
   --no-schemes)    reset_schemes; ok "Editors reset to their default scheme"; exit 0 ;;
   --status)        show_status; exit 0 ;;
-  --help|-h)       sed -n '2,28p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
+  --help|-h)       sed -n '2,23p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
   "")              ;;
-  *)               die "Unknown option: $1  (try --help)" ;;
+  *)               die "Unknown option: $1 (try --help)" ;;
 esac
 
 case "$ROLE" in

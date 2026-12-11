@@ -1,7 +1,4 @@
-// Monolith — token emission.
-//
-// Emits colour tokens as both @define-color (GTK named-colour form)
-// and --custom-property (CSS custom-property form).
+// Emit color tokens as @define-color and CSS custom properties
 
 @mixin emit-colors() {
   @define-color window_bg_color #{$window-bg-color};
@@ -92,6 +89,10 @@
     --overview-bg-color: #{$overview-bg-color};
     --overview-fg-color: #{$overview-fg-color};
     --border-opacity: #{$border-alpha * 100%};
+    --window-outline-color: #{$window-outline-color};
+    --window-shell-bg-color: #{$window-shell-bg-color};
+    --window-shell-backdrop-color: #{$window-shell-backdrop-color};
+    --island-border-color: #{$island-border-color};
 
     --light-1: #{$light-1};
     --light-2: #{$light-2};
@@ -118,7 +119,6 @@
   }
 }
 
-// Single entry point for GTK 4 colour emission.
 @mixin emit-gtk4() {
   @include emit-colors();
   @include emit-chrome();

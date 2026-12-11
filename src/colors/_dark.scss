@@ -1,7 +1,6 @@
-// Monolith — dark variant.
-// GNOME 47's neutral grays, the blue cast removed. Monochrome accent.
+// Dark neutral palette (monochrome accent)
 
-// ── GTK named colors ────────────────────────────────────────────────────
+// GTK named colors
 $window-bg-color: #222222;
 $window-fg-color: #ffffff;
 $view-bg-color: #1d1d1d;
@@ -37,14 +36,14 @@ $scrollbar-outline-color: rgba(0, 0, 0, .95);
 $accent-bg-color: #e4e4e4;
 $accent-fg-color: #222222;
 
-// ── Custom properties (vars) ────────────────────────────────────────────
+// Custom properties
 $active-toggle-bg-color: rgba(255, 255, 255, .2);
 $active-toggle-fg-color: #ffffff;
 $overview-bg-color: #282828;
 $overview-fg-color: #ffffff;
 $border-alpha: .15;
 
-// ── Palette tokens (de-tinted GNOME neutrals) ───────────────────────────
+// Neutral ramp
 $light-1: #ffffff;
 $light-2: #f6f6f6;
 $light-3: #dddddd;
@@ -56,17 +55,23 @@ $dark-3: #383838;
 $dark-4: #242424;
 $dark-5: #000000;
 
-// ── Chrome (libadwaita overrides) ───────────────────────────────────────
+// Chrome overrides
 $toast-bg-color: #505050;
 $tooltip-bg-color: rgba(0, 0, 0, .8);
-$window-outline-color: rgba(255, 255, 255, .07);
+$window-outline-color: rgba(255, 255, 255, .10);
 
-// ── GTK 3 specific ─────────────────────────────────────────────────────
+// Island & blur shell (GTK 4.24+)
+$window-shell-bg-color: rgba(24, 24, 24, .56);
+$window-shell-backdrop-color: rgba(28, 28, 28, .66);
+$island-border-color: rgba(255, 255, 255, .07);
+
+// GTK 3
+$gtk3-headerbar-bg-color: #2e2e2e;
 $borders: rgba(255, 255, 255, .15);
 $insensitive-bg-color: #282828;
 $insensitive-fg-color: rgba(255, 255, 255, .4);
 
-// ── GNOME Shell bases ───────────────────────────────────────────────────
+// GNOME Shell
 $shell_base_color: #222222;
 $shell_bg_color: #363636;
 $shell_fg_color: #ffffff;

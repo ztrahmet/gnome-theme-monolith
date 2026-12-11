@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Monolith — render theme previews from the compiled palette.
-#
-# Every colour is read out of build/css, and the folder icons are the ones the
-# theme actually ships, so a preview cannot drift from what it claims to show.
-# Deterministic: no display, no compositor, no screenshots.
+# Render deterministic theme previews from compiled palette and icons
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,17 +11,15 @@ command -v magick >/dev/null || { echo "error: ImageMagick (magick) not found" >
 [ -d "$css" ] || { echo "error: build/css missing, run tools/build.sh" >&2; exit 1; }
 mkdir -p "$out"
 
-# GTK 4 custom property, e.g. tok dark accent-bg-color
 tok() { sed -n "s/.*--$2: \([^;]*\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
 
-# A declaration from the compiled Shell sheet, e.g. shelltok dark .popup-menu background-color
 shelltok() {
   sed -n "/^$2/,/}/p" "$css/shell-$1.css" | sed -n "s/.*$3: \([^;}]*\).*/\1/p" \
     | head -1 | tr -d ' '
 }
 
-# Inline an icon, renaming its ids so several copies can coexist.
-inline() {  # file prefix x y size
+# Inline SVG icon with prefixed ids to avoid collisions
+inline() {
   local f="$1" p="$2" x="$3" y="$4" sz="$5" sc
   sc=$(awk -v s="$sz" 'BEGIN{printf "%.6f", s/128}')
   printf '<g transform="translate(%s,%s) scale(%s)">' "$x" "$y" "$sc"
@@ -36,9 +30,9 @@ inline() {  # file prefix x y size
   printf '</g>'
 }
 
-render() {  # variant title basename
+render() {
   local v="$1" title="$2" name="$3" svg="$out/$3.svg"
-  local win fg side sidefg view acc accfg bop edge
+  local win fg side sidefg view acc accfg bop edge shell iborder
   local spanel stoggle sfg
 
   win="$(tok "$v" window-bg-color)";    fg="$(tok "$v" window-fg-color)"
@@ -46,11 +40,13 @@ render() {  # variant title basename
   view="$(tok "$v" view-bg-color)"
   acc="$(tok "$v" accent-bg-color)";    accfg="$(tok "$v" accent-fg-color)"
   bop="$(tok "$v" border-opacity)"
+  shell="$(tok "$v" window-shell-bg-color)"
+  iborder="$(tok "$v" island-border-color)"
   spanel="$(shelltok "$v" '\.popup-menu' background-color)"
   stoggle="$(shelltok "$v" '\.quick-toggle' background-color)"
   sfg="$(shelltok "$v" '\.quick-toggle' color)"
 
-  for c in win fg side sidefg view acc accfg bop spanel stoggle sfg; do
+  for c in win fg side sidefg view acc accfg bop shell iborder spanel stoggle sfg; do
     [ -n "${!c}" ] || { echo "error: $v: could not read $c" >&2; exit 1; }
   done
   edge="0.${bop%\%}"
@@ -59,74 +55,77 @@ render() {  # variant title basename
   cat <<EOF
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="1060" height="470" viewBox="0 0 1060 470">
-  <defs><clipPath id="win"><rect width="700" height="470" rx="14"/></clipPath></defs>
+  <defs>
+    <clipPath id="win"><rect width="700" height="470" rx="20"/></clipPath>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="$fg" stop-opacity=".14"/>
+      <stop offset="50%" stop-color="$fg" stop-opacity=".06"/>
+      <stop offset="100%" stop-color="$fg" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
   <g clip-path="url(#win)">
-    <rect width="700" height="470" fill="$view"/>
-    <rect width="185" height="470" fill="$side"/>
+    <rect width="700" height="470" fill="url(#backdrop)"/>
+    <rect width="700" height="470" fill="$shell"/>
+    <rect x="5" y="5" width="180" height="460" rx="15" fill="$side" stroke="$iborder"/>
+    <rect x="190" y="5" width="505" height="460" rx="15" fill="$view"/>
 
-    <!-- sidebar header: search, title, menu -->
-    <circle cx="24" cy="28" r="5" fill="none" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <line x1="28" y1="32" x2="31" y2="35" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <rect x="73" y="24" width="38" height="9" rx="4.5" fill="$sidefg" opacity=".8"/>
+    <circle cx="27" cy="31" r="5" fill="none" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
+    <line x1="31" y1="35" x2="34" y2="38" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
+    <rect x="76" y="27" width="38" height="9" rx="4.5" fill="$sidefg" opacity=".8"/>
     <g stroke="$sidefg" stroke-width="1.6" opacity=".8">
-      <line x1="152" y1="24" x2="166" y2="24"/>
-      <line x1="152" y1="28" x2="166" y2="28"/>
-      <line x1="152" y1="32" x2="166" y2="32"/>
+      <line x1="152" y1="27" x2="166" y2="27"/>
+      <line x1="152" y1="31" x2="166" y2="31"/>
+      <line x1="152" y1="35" x2="166" y2="35"/>
     </g>
 
-    <!-- selected row is the accent at low alpha, as libadwaita mixes it -->
-    <rect x="8" y="196" width="169" height="32" rx="8" fill="$acc" opacity=".25"/>
+    <rect x="11" y="198" width="168" height="32" rx="9" fill="$acc" opacity=".25"/>
     <g fill="$sidefg" opacity=".72">
-      <rect x="22" y="71"  width="34" height="9" rx="4.5"/>
-      <rect x="22" y="105" width="44" height="9" rx="4.5"/>
-      <rect x="22" y="139" width="48" height="9" rx="4.5"/>
-      <rect x="22" y="173" width="32" height="9" rx="4.5"/>
-      <rect x="22" y="242" width="66" height="9" rx="4.5"/>
-      <rect x="22" y="276" width="70" height="9" rx="4.5"/>
-      <rect x="22" y="310" width="50" height="9" rx="4.5"/>
-      <rect x="22" y="344" width="38" height="9" rx="4.5"/>
-      <rect x="22" y="387" width="82" height="9" rx="4.5"/>
+      <rect x="25" y="73"  width="34" height="9" rx="4.5"/>
+      <rect x="25" y="107" width="44" height="9" rx="4.5"/>
+      <rect x="25" y="141" width="48" height="9" rx="4.5"/>
+      <rect x="25" y="175" width="32" height="9" rx="4.5"/>
+      <rect x="25" y="244" width="66" height="9" rx="4.5"/>
+      <rect x="25" y="278" width="70" height="9" rx="4.5"/>
+      <rect x="25" y="312" width="50" height="9" rx="4.5"/>
+      <rect x="25" y="346" width="38" height="9" rx="4.5"/>
+      <rect x="25" y="389" width="82" height="9" rx="4.5"/>
     </g>
-    <rect x="22" y="208" width="52" height="9" rx="4.5" fill="$sidefg"/>
-    <line x1="14" y1="194" x2="171" y2="194" stroke="$sidefg" stroke-opacity=".14"/>
-    <line x1="14" y1="373" x2="171" y2="373" stroke="$sidefg" stroke-opacity=".14"/>
+    <rect x="25" y="210" width="52" height="9" rx="4.5" fill="$sidefg"/>
+    <line x1="17" y1="195" x2="173" y2="195" stroke="$sidefg" stroke-opacity=".14"/>
+    <line x1="17" y1="375" x2="173" y2="375" stroke="$sidefg" stroke-opacity=".14"/>
 
-    <!-- content header: back/forward, centred path bar, actions, close -->
     <g stroke="$fg" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8">
-      <polyline points="209,24 203,29 209,34"/>
-      <polyline points="231,24 237,29 231,34"/>
+      <polyline points="214,27 208,32 214,37"/>
+      <polyline points="236,27 242,32 236,37"/>
     </g>
-    <rect x="258" y="14" width="300" height="30" rx="9" fill="$fg" opacity=".10"/>
-    <rect x="278" y="25" width="34" height="9" rx="4.5" fill="$fg" opacity=".5"/>
-    <rect x="320" y="25" width="4"  height="9" rx="2"   fill="$fg" opacity=".3"/>
-    <rect x="332" y="25" width="48" height="9" rx="4.5" fill="$fg" opacity=".9"/>
+    <rect x="262" y="17" width="292" height="30" rx="9" fill="$fg" opacity=".10"/>
+    <rect x="282" y="28" width="34" height="9" rx="4.5" fill="$fg" opacity=".5"/>
+    <rect x="324" y="28" width="4"  height="9" rx="2"   fill="$fg" opacity=".3"/>
+    <rect x="336" y="28" width="48" height="9" rx="4.5" fill="$fg" opacity=".9"/>
     <g fill="$fg" opacity=".55">
-      <circle cx="540" cy="23" r="1.6"/><circle cx="540" cy="29" r="1.6"/><circle cx="540" cy="35" r="1.6"/>
+      <circle cx="536" cy="26" r="1.6"/><circle cx="536" cy="32" r="1.6"/><circle cx="536" cy="38" r="1.6"/>
     </g>
-    <rect x="578" y="18" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
-    <rect x="610" y="18" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
-    <circle cx="662" cy="29" r="13" fill="$fg" opacity=".14"/>
+    <rect x="574" y="21" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
+    <rect x="606" y="21" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
+    <circle cx="660" cy="32" r="13" fill="$fg" opacity=".14"/>
     <g stroke="$fg" stroke-width="1.7" stroke-linecap="round" opacity=".8">
-      <line x1="658" y1="25" x2="666" y2="33"/><line x1="666" y1="25" x2="658" y2="33"/>
+      <line x1="656" y1="28" x2="664" y2="36"/><line x1="664" y1="28" x2="656" y2="36"/>
     </g>
 EOF
 
-  # folder grid: the icons the theme actually ships
-  xs=(225 340 455 570); widths=(46 62 50 36)
+  xs=(228 342 456 570); widths=(46 62 50 36)
   files=(places/folder places/folder-documents places/folder-pictures places/folder-music)
   for i in 0 1 2 3; do
-    inline "$icons/${files[$i]}.svg" "g${i}_" "${xs[$i]}" 92 72
-    printf '<rect x="%s" y="186" width="%s" height="9" rx="4.5" fill="%s" opacity=".7"/>' \
+    inline "$icons/${files[$i]}.svg" "g${i}_" "${xs[$i]}" 95 72
+    printf '<rect x="%s" y="189" width="%s" height="9" rx="4.5" fill="%s" opacity=".7"/>' \
            "$(( ${xs[$i]} + 36 - ${widths[$i]} / 2 ))" "${widths[$i]}" "$fg"
   done
 
   cat <<EOF
-    <line x1="185" y1="0" x2="185" y2="470" stroke="$fg" stroke-opacity="$edge"/>
   </g>
-  <rect x=".5" y=".5" width="699" height="469" rx="14" fill="none"
+  <rect x=".5" y=".5" width="699" height="469" rx="20" fill="none"
         stroke="$fg" stroke-opacity="$edge"/>
 
-  <!-- GNOME Shell quick settings -->
   <rect x="730" y="18" width="310" height="334" rx="22" fill="$spanel"
         stroke="$sfg" stroke-opacity=".12"/>
 
@@ -153,7 +152,6 @@ EOF
 
 EOF
 
-  # toggle pills: icon and label inline, active ones carry the accent
   tiles=("750 176 1 26" "891 176 0 50" "750 232 0 58" "891 232 0 52"
          "750 288 1 48" "891 288 0 62")
   for tile in "${tiles[@]}"; do

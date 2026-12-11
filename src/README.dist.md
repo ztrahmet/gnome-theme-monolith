@@ -1,16 +1,16 @@
 # Monolith @VERSION@
 
-A clean monochrome GTK and GNOME Shell theme for GNOME ≥ 48.
+A monochrome GTK and GNOME Shell theme with island panels and GTK 4.24 backdrop blur (GNOME 51+).
 
-**The easy way** — installs everything and sets up the `monolith-theme` manager:
+**Recommended**: run the installer to set up everything along with the `monolith-theme` manager:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ztrahmet/gnome-theme-monolith/main/install.sh | bash
 ```
 
-The rest of this file covers installing by hand from this archive.
+The steps below cover manual installation from this archive.
 
-## What's in here
+## Contents
 
 ```
 themes/     Monolith, Monolith-dark
@@ -18,9 +18,9 @@ icons/      Monolith icon theme (folder icons; inherits Adwaita)
 schemes/    GtkSourceView editor schemes
 ```
 
-## Manual installation
+## Manual Installation
 
-Copy each part into your home directory:
+Copy each directory into your home directory:
 
 ```bash
 mkdir -p ~/.local/share/themes ~/.local/share/icons ~/.local/share/gtksourceview-5/styles
@@ -30,30 +30,30 @@ cp -a  icons/Monolith  ~/.local/share/icons/
 cp     schemes/*.xml   ~/.local/share/gtksourceview-5/styles/
 ```
 
-> Use `cp -a` for the icons — `icons/Monolith/scalable/status/folder-open.svg` is a symlink and must stay one.
+> Use `cp -a` for icons so `icons/Monolith/scalable/status/folder-open.svg` stays a symlink.
 
-Then select a variant — `Monolith` (light) or `Monolith-dark` (dark). Replace the name below with your choice:
+Select a variant (`Monolith` or `Monolith-dark`):
 
 ```bash
-gsettings set org.gnome.desktop.interface gtk-theme   'Monolith-dark'
-gsettings set org.gnome.desktop.interface icon-theme  'Monolith'
+gsettings set org.gnome.desktop.interface gtk-theme    'Monolith-dark'
+gsettings set org.gnome.desktop.interface icon-theme   'Monolith'
 gsettings set org.gnome.shell.extensions.user-theme name 'Monolith-dark'
 ```
 
-Modern GNOME apps ignore theme directories, so link the libadwaita overlay too:
+Libadwaita apps ignore theme directories, so link the GTK 4 overlay:
 
 ```bash
 mkdir -p ~/.config/gtk-4.0
 ln -sfn ~/.local/share/themes/Monolith-dark/gtk-4.0/libadwaita.css ~/.config/gtk-4.0/gtk.css
 ```
 
-Restart running apps to pick up the change.
+Restart running GTK apps to apply.
 
 ## Optional
 
-**Editor colours** — in Text Editor or Builder, choose the `Monolith` scheme under Appearance.
+**Editor schemes**: in Text Editor or Builder, pick `Monolith` or `Monolith Dark` under Appearance.
 
-**Flatpak apps** need read access to your themes:
+**Flatpak apps**: grant read-only access to your local themes and GTK config:
 
 ```bash
 flatpak override --user --filesystem=xdg-data/themes:ro \
@@ -75,4 +75,4 @@ gsettings reset org.gnome.shell.extensions.user-theme name
 
 - GNOME Shell theming requires the [User Themes](https://extensions.gnome.org/extension/19/user-themes/) extension.
 - GTK 3 support is based on [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (LGPL-2.1-only); see `LICENSE.adw-gtk3` inside each theme.
-- Monolith is licensed **GPL-3.0-or-later** — see `LICENSE`.
+- Licensed under **GPL-3.0-or-later** (see `LICENSE`).
