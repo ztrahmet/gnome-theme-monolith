@@ -189,7 +189,7 @@ else
   for t in $EXPECTED_THEMES; do
     for rel in gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css; do
       f="$themes/$t/$rel"
-      for needle in "backdrop-filter:" "--window-radius: 20px" "--monolith-island-radius: 15px" "--monolith-gap: 5px"; do
+      for needle in "backdrop-filter:" "--window-radius: 15px" "--monolith-island-radius: 10px" "--monolith-gap: 5px"; do
         if ! grep -q -- "$needle" "$f"; then
           fail "$t/$rel missing '$needle'"
           style_ok=0
