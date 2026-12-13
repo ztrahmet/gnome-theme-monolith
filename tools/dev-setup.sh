@@ -5,16 +5,18 @@
 #   tools/dev-setup.sh [options] [Monolith|Monolith-dark]
 #
 # Options:
-#   --variant <name>  Select variant (Monolith or Monolith-dark)
-#   --archive         Package dist/ tarball, verify checksum, install from it
-#   --fetch           Re-fetch vendor/ upstream sources first
-#   --no-build        Reuse existing build/ (or dist/ with --archive)
-#   --skip-check      Skip tools/check.sh
-#   --flatpak         Force-enable Flatpak overrides
-#   --no-flatpak      Skip Flatpak overrides
-#   --status          Show current installation status
-#   --uninstall       Uninstall via local install.sh
-#   -h, --help        Show this help
+#   --variant <name>    Select variant (Monolith or Monolith-dark)
+#   --archive           Package dist/ tarball, verify checksum, install from it
+#   --fetch             Re-fetch vendor/ upstream sources first
+#   --no-build          Reuse existing build/ (or dist/ with --archive)
+#   --skip-check        Skip tools/check.sh
+#   --flatpak           Force-enable Flatpak overrides
+#   --no-flatpak        Skip Flatpak overrides
+#   --transparency      Enable blurred glass chrome (default)
+#   --no-transparency   Use opaque chrome without blur
+#   --status            Show current installation status
+#   --uninstall         Uninstall via local install.sh
+#   -h, --help          Show this help
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,7 +36,7 @@ die()  { err "$1"; exit 1; }
 step() { printf '\n%s%s%s\n' "$B" "$1" "$R"; }
 
 usage() {
-  sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+  sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
 }
 
 variant=""
@@ -43,6 +45,7 @@ force_fetch=0
 do_build=1
 do_check=1
 flatpak_mode=""
+transparency_mode=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -61,6 +64,10 @@ while [ $# -gt 0 ]; do
       flatpak_mode="1"; shift ;;
     --no-flatpak)
       flatpak_mode="0"; shift ;;
+    --transparency)
+      transparency_mode="1"; shift ;;
+    --no-transparency)
+      transparency_mode="0"; shift ;;
     --status)
       exec "$root/install.sh" --status ;;
     --uninstall)
@@ -156,7 +163,8 @@ step "Installing local build (full setup + monolith-theme)"
   unset MONOLITH_VERSION MONOLITH_ARCHIVE
   [ -n "$archive" ]      && export MONOLITH_ARCHIVE="$archive"
   [ -n "$variant" ]      && export MONOLITH_THEME="$variant"
-  [ -n "$flatpak_mode" ] && export MONOLITH_FLATPAK="$flatpak_mode"
+  [ -n "$flatpak_mode" ]      && export MONOLITH_FLATPAK="$flatpak_mode"
+  [ -n "$transparency_mode" ] && export MONOLITH_TRANSPARENCY="$transparency_mode"
   exec bash "$root/install.sh"
 )
 

@@ -21,6 +21,7 @@ adw_base() { [ "$1" = "light" ] && echo adw-gtk3 || echo adw-gtk3-dark; }
 
 echo "compiling:"
 sassc -I "$src" "$src/gtk-4.0/style.scss" "$css/gtk4-style.css"
+sassc -I "$src" "$src/gtk-4.0/solid.scss" "$css/gtk4-style-solid.css"
 
 for v in $VARIANTS; do
   sassc -I "$src" "$src/gtk-4.0/$v.scss" "$css/gtk4-$v.css"
@@ -77,6 +78,14 @@ assemble() {
     cat "$css/gtk4-style.css"
   } > "$dest/gtk-4.0/libadwaita.css"
   chmod 644 "$dest/gtk-4.0/libadwaita.css"
+
+  { cat "$css/gtk4-$v.css"
+    printf '\n@media (prefers-color-scheme: %s) {\n' "$pair"
+    cat "$css/gtk4-$pair.css"
+    printf '}\n\n'
+    cat "$css/gtk4-style-solid.css"
+  } > "$dest/gtk-4.0/libadwaita-solid.css"
+  chmod 644 "$dest/gtk-4.0/libadwaita-solid.css"
 
   install -m644 "$css/shell-$v.css" "$dest/gnome-shell/gnome-shell.css"
 

@@ -26,6 +26,8 @@ Manage your installation with `monolith-theme`:
 monolith-theme                      # Interactive menu
 monolith-theme --install [Variant]  # Select variant (Monolith or Monolith-dark)
 monolith-theme --status             # Show active theme and configuration
+monolith-theme --transparency       # Enable blurred glass chrome (default)
+monolith-theme --no-transparency    # Disable transparency and blur (opaque chrome)
 monolith-theme --schemes            # Match GtkSourceView editors to the theme
 monolith-theme --flatpak            # Enable Flatpak theming
 monolith-theme --uninstall          # Revert and uninstall
@@ -34,7 +36,7 @@ monolith-theme --uninstall          # Revert and uninstall
 ## Design
 
 - **Neutral Palette**: Removes Adwaita's blue cast across Light and Dark surfaces. Accents use neutral gray, and elements drawn on top of accents (labels, checkmarks, switch knobs) match the window background so accents stay monochrome. Status colors (error, warning, success) remain native.
-- **Unified Glass Chrome and Content Islands**: On GTK 4.24+, application windows share one blurred `0.88`-opacity neutral glass material across the window (`15px` native outer corners), sidebars, and top/bottom headerbars. Main content sits inside as an opaque `10px`-rounded island inset `5px` on its non-bar edges, aligning concentrically with the `15px` window curve and native libadwaita `9px` controls and rows. Maximized and tiled windows drop outer rounding while keeping the island; fullscreen collapses framing edge-to-edge.
+- **Unified Glass Chrome and Content Islands**: On GTK 4.24+, application windows share one blurred `0.88`-opacity neutral glass material across the window (`15px` native outer corners), sidebars, and top/bottom headerbars. Main content sits inside as an opaque `10px`-rounded island inset `5px` on its non-bar edges, aligning concentrically with the `15px` window curve and native libadwaita `9px` controls and rows. Maximized and tiled windows drop outer rounding while keeping the island; fullscreen collapses framing edge-to-edge. Transparency is enabled by default and can be turned off with `monolith-theme --no-transparency` for opaque chrome without blur.
 - **Icons**: Ships a `Monolith` icon theme that recolors Adwaita folder icons to monochrome and inherits Adwaita for everything else.
 - **Editor Schemes and Terminal Palette**: Installs complete GtkSourceView 5/4/3 schemes (Text Editor, Builder, gedit, Meld) and a neutral `Monolith.palette` for Ptyxis (GNOME Terminal replacement), replacing untouched Adwaita/GNOME defaults without overriding custom choices. Syntax and ANSI semantic colors stay native. Use `monolith-theme --schemes` or `--no-schemes` to toggle.
 

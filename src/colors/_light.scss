@@ -5,20 +5,20 @@ $window-bg-color: #fafafa;
 $window-fg-color: rgba(0, 0, 0, .8);
 $view-bg-color: #ffffff;
 $view-fg-color: rgba(0, 0, 0, .8);
-$headerbar-bg-color: #efefef;
+$headerbar-bg-color: #ebebeb;
 $headerbar-fg-color: rgba(0, 0, 0, .8);
 $headerbar-border-color: rgba(0, 0, 0, .8);
-$headerbar-backdrop-color: #f4f4f4;
+$headerbar-backdrop-color: #f2f2f2;
 $headerbar-shade-color: rgba(0, 0, 0, .12);
 $headerbar-darker-shade-color: rgba(0, 0, 0, .12);
-$sidebar-bg-color: #efefef;
+$sidebar-bg-color: #ebebeb;
 $sidebar-fg-color: rgba(0, 0, 0, .8);
-$sidebar-backdrop-color: #f4f4f4;
+$sidebar-backdrop-color: #f2f2f2;
 $sidebar-shade-color: rgba(0, 0, 0, .07);
 $sidebar-border-color: rgba(0, 0, 0, .07);
-$secondary-sidebar-bg-color: #f4f4f4;
+$secondary-sidebar-bg-color: #f3f3f3;
 $secondary-sidebar-fg-color: rgba(0, 0, 0, .8);
-$secondary-sidebar-backdrop-color: #f7f7f7;
+$secondary-sidebar-backdrop-color: #f6f6f6;
 $secondary-sidebar-shade-color: rgba(0, 0, 0, .07);
 $secondary-sidebar-border-color: rgba(0, 0, 0, .07);
 $card-bg-color: #ffffff;
@@ -39,7 +39,7 @@ $accent-fg-color: #fafafa;
 // Custom properties
 $active-toggle-bg-color: #ffffff;
 $active-toggle-fg-color: rgba(0, 0, 0, .8);
-$overview-bg-color: #f4f4f4;
+$overview-bg-color: #f3f3f3;
 $overview-fg-color: rgba(0, 0, 0, .8);
 $border-alpha: .15;
 
@@ -60,15 +60,15 @@ $toast-bg-color: #505050;
 $tooltip-bg-color: rgba(0, 0, 0, .8);
 $window-outline-color: rgba(255, 255, 255, .35);
 
-// Unified glass shell and chrome (GTK 4.24+)
+// Unified glass shell and chrome (lightened over #ebebeb/#f2f2f2 to balance 0.88/0.92 blur)
 $window-shell-bg-color: rgba(239, 239, 239, .88);
 $window-shell-backdrop-color: rgba(244, 244, 244, .92);
 $island-border-color: rgba(0, 0, 0, .07);
 
 // GTK 3
-$gtk3-headerbar-bg-color: #efefef;
+$gtk3-headerbar-bg-color: #ebebeb;
 $borders: rgba(0, 0, 0, .15);
-$insensitive-bg-color: #f4f4f4;
+$insensitive-bg-color: #f2f2f2;
 $insensitive-fg-color: rgba(0, 0, 0, .4);
 
 // GNOME Shell

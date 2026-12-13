@@ -43,7 +43,7 @@ gsettings set org.gnome.desktop.interface icon-theme   'Monolith'
 gsettings set org.gnome.shell.extensions.user-theme name 'Monolith-dark'
 ```
 
-Libadwaita apps ignore theme directories, so link the GTK 4 overlay:
+Libadwaita apps ignore theme directories, so link the GTK 4 overlay (use `libadwaita-solid.css` for opaque chrome without blur):
 
 ```bash
 mkdir -p ~/.config/gtk-4.0

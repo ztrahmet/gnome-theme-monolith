@@ -1,0 +1,13 @@
+// Opaque chrome variant (disables translucency and backdrop blur)
+@import "style";
+
+:root {
+  --window-shell-bg-color: var(--sidebar-bg-color);
+  --window-shell-backdrop-color: var(--sidebar-backdrop-color);
+  --monolith-blur-radius: 0px;
+}
+
+#{$w},
+#{$app} overlay-split-view > .overlay-pane {
+  backdrop-filter: none;
+}

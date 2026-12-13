@@ -14,7 +14,7 @@ Both palette files define the same flat variables:
 - **Custom properties**: Active toggle colors, overview background, and border opacity.
 - **Neutral ramp**: De-tinted neutral steps (`$light-1` through `$light-5`, `$dark-1` through `$dark-5`).
 - **Chrome overrides**: Hardcoded libadwaita elements (toasts, tooltips, window outline).
-- **Unified glass shell and chrome**: Translucent window shell tints (`$window-shell-bg-color`, `$window-shell-backdrop-color`, matching the sidebar shade at `0.88` / `0.92` opacity) and subtle edge border (`$island-border-color`) used by `src/gtk-4.0/style.scss`.
+- **Unified glass shell and chrome**: Translucent window shell tints (`$window-shell-bg-color`, `$window-shell-backdrop-color`, lifted slightly over the opaque sidebar shade to balance `0.88` / `0.92` blur) and subtle edge border (`$island-border-color`) used by `src/gtk-4.0/style.scss`. With transparency disabled (`solid.scss`), the shell falls back directly to the opaque `$sidebar-bg-color` / `$sidebar-backdrop-color` tones.
 - **GTK 3**: Headerbar background, border, and insensitive state colors.
 - **GNOME Shell**: Base surfaces for the Shell panel, cards, OSD, and overview.
 

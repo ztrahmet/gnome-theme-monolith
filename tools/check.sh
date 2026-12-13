@@ -49,6 +49,7 @@ REQUIRED_FILES=(
   "gtk-4.0/gtk.css"
   "gtk-4.0/gtk-dark.css"
   "gtk-4.0/libadwaita.css"
+  "gtk-4.0/libadwaita-solid.css"
   "gnome-shell/gnome-shell.css"
 )
 
@@ -220,6 +221,13 @@ else
           style_ok=0
         fi
       done
+    done
+    sf="$themes/$t/gtk-4.0/libadwaita-solid.css"
+    for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--monolith-blur-radius: 0px"; do
+      if ! grep -q -- "$needle" "$sf"; then
+        fail "$t/gtk-4.0/libadwaita-solid.css missing '$needle'"
+        style_ok=0
+      fi
     done
   done
   [ "$style_ok" -eq 1 ] && ok "GTK 4 island & backdrop-blur styling assembled in all themes"

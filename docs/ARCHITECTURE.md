@@ -14,6 +14,7 @@ src/
     light.scss        Light token entry point
     dark.scss         Dark token entry point
     style.scss        Shared unified glass chrome and content island styles
+    solid.scss        Opaque chrome override (disables translucency and blur)
   gtk-3.0/            GTK 3 override base and entry points
   gnome-shell/        GNOME Shell base and entry points
   icons/              Monochrome folder icons and icon theme metadata
@@ -34,7 +35,7 @@ tools/
 
 `tools/build.sh` compiles the `light` and `dark` variants and assembles two theme packages (`Monolith` and `Monolith-dark`):
 
-- **GTK 4**: Compiles `light.scss`, `dark.scss`, and the shared `style.scss` with `sassc`. For plain GTK 4 apps, `gtk.css` and `gtk-dark.css` import GTK's Default base followed by variant tokens and `gtk4-style.css`. For libadwaita apps, `libadwaita.css` emits the active variant's tokens, wraps the opposite variant in `@media (prefers-color-scheme: ...)`, and appends `gtk4-style.css` once so structural rules stay deduplicated and react to live theme switching.
+- **GTK 4**: Compiles `light.scss`, `dark.scss`, `style.scss`, and `solid.scss` with `sassc`. For plain GTK 4 apps, `gtk.css` and `gtk-dark.css` import GTK's Default base followed by variant tokens and `gtk4-style.css`. For libadwaita apps, `libadwaita.css` (glass, default) and `libadwaita-solid.css` (opaque, no blur) emit the active variant's tokens, wrap the opposite variant in `@media (prefers-color-scheme: ...)`, and append the shared layout sheet once so rules stay deduplicated and react to live theme switching.
 - **GTK 3**: Bundles upstream `adw-gtk3` and appends our named-color overrides from `src/gtk-3.0/_base.scss`.
 - **GNOME Shell**: Compiles upstream Shell Sass with neutral base variables and substitutes runtime `-st-accent-*` keywords with literal monochrome hex values.
 - **Icons**: Copies `src/icons/` into `build/icons/Monolith/` (preserving symlinks); one neutral set serves both variants and inherits Adwaita for non-overridden icons.
@@ -42,7 +43,7 @@ tools/
 
 ## Design Rules
 
-1. **Libadwaita User Overlay**: Libadwaita ignores `~/.local/share/themes`; `install.sh` symlinks `~/.config/gtk-4.0/gtk.css` to the active theme's `libadwaita.css`.
+1. **Libadwaita User Overlay**: Libadwaita ignores `~/.local/share/themes`; `install.sh` symlinks `~/.config/gtk-4.0/gtk.css` to the active theme's `libadwaita.css` (or `libadwaita-solid.css` when transparency is disabled via `monolith-theme --no-transparency`).
 2. **Variant-Independent GTK 4 Layout**: `src/gtk-4.0/style.scss` resolves all colors through CSS custom properties (`--window-shell-bg-color`, `--island-border-color`, `--window-bg-color`, etc.) rather than duplicating rules per variant.
 3. **Self-Contained GTK 3**: Bundling `adw-gtk3` avoids runtime `@import` failures across distros.
 4. **Native Status Colors**: Error, warning, success, and destructive colors are never overridden.

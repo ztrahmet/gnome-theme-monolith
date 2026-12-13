@@ -10,6 +10,8 @@
 # Flags:
 #   --install [Variant] install or update, then apply Monolith or Monolith-dark
 #   --uninstall         remove everything and revert
+#   --transparency      enable blurred glass chrome (default)
+#   --no-transparency   use opaque chrome without blur
 #   --flatpak           grant Flatpak apps access
 #   --no-flatpak        revoke Flatpak access
 #   --schemes [Scheme]  apply Monolith editor scheme to GtkSourceView apps
@@ -17,10 +19,11 @@
 #   --status            show active theme and configuration
 #
 # Environment:
-#   MONOLITH_VERSION    install a specific tag instead of latest
-#   MONOLITH_THEME      variant to select (Monolith or Monolith-dark)
-#   MONOLITH_ARCHIVE    install from a local archive instead of downloading
-#   MONOLITH_FLATPAK    1 to grant Flatpak access, 0 to skip
+#   MONOLITH_VERSION      install a specific tag instead of latest
+#   MONOLITH_THEME        variant to select (Monolith or Monolith-dark)
+#   MONOLITH_ARCHIVE      install from a local archive instead of downloading
+#   MONOLITH_FLATPAK      1 to grant Flatpak access, 0 to skip
+#   MONOLITH_TRANSPARENCY 1 for glass chrome (default), 0 for opaque chrome
 set -uo pipefail
 
 REPO="ztrahmet/gnome-theme-monolith"
@@ -187,7 +190,7 @@ installed_themes() {
 }
 is_installed() { [ -n "$(installed_themes)" ]; }
 
-REQUIRED_FILES="index.theme LICENSE.adw-gtk3 gtk-3.0/gtk.css gtk-3.0/gtk-dark.css gtk-3.0/assets gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css gnome-shell/gnome-shell.css"
+REQUIRED_FILES="index.theme LICENSE.adw-gtk3 gtk-3.0/gtk.css gtk-3.0/gtk-dark.css gtk-3.0/assets gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css gtk-4.0/libadwaita-solid.css gnome-shell/gnome-shell.css"
 incomplete_themes() {
   local tree f
   for tree in $(installed_themes); do
@@ -299,6 +302,78 @@ install_themes() {
   ok "$n themes -> $dest"
 }
 
+transparency_enabled() {
+  case "${MONOLITH_TRANSPARENCY:-}" in
+    1|on|true)   return 0 ;;
+    0|off|false) return 1 ;;
+  esac
+  if [ -L "$overlay" ] && [[ "$(readlink "$overlay")" == */libadwaita-solid.css ]]; then
+    return 1
+  fi
+  return 0
+}
+
+overlay_file() {
+  if transparency_enabled; then echo "libadwaita.css"
+  else echo "libadwaita-solid.css"; fi
+}
+
+link_overlay() {
+  local variant="$1" file src label
+  file="$(overlay_file)"
+  src="$dest/$variant/gtk-4.0/$file"
+  [ -f "$src" ] || return 1
+  mkdir -p "$config/gtk-4.0"
+  if [ -e "$overlay" ] && [ ! -L "$overlay" ]; then
+    warn "$overlay already exists and is not ours"
+    if [ ! -e "$overlay.before-monolith" ]; then
+      if confirm "Back it up and replace it?" y; then
+        mv "$overlay" "$overlay.before-monolith"
+        ok "Saved original as $(basename "$overlay").before-monolith"
+      else
+        warn "libadwaita apps will stay unthemed"
+        return 0
+      fi
+    else
+      rm -f "$overlay"
+    fi
+  fi
+  ln -sfn "$src" "$overlay"
+  if [ "$file" = "libadwaita-solid.css" ]; then
+    label="GTK 4 overlay linked (opaque chrome, follows light/dark setting)"
+  else
+    label="GTK 4 overlay linked (glass chrome, follows light/dark setting)"
+  fi
+  ok "$label"
+}
+
+active_overlay_variant() {
+  if [ -L "$overlay" ]; then
+    case "$(readlink "$overlay")" in
+      */themes/Monolith-dark/*) echo "Monolith-dark"; return ;;
+      */themes/Monolith/*)      echo "Monolith"; return ;;
+    esac
+  fi
+  default_theme
+}
+
+apply_transparency() {
+  local mode="$1" variant
+  step "Transparency"
+  is_installed || { err "Monolith is not installed."; return 1; }
+  variant="$(active_overlay_variant)"
+  [ -d "$dest/$variant" ] || { err "$variant is not installed."; return 1; }
+  if [ "$mode" = "off" ]; then
+    MONOLITH_TRANSPARENCY=0 link_overlay "$variant" \
+      || { err "Opaque overlay missing in $variant; re-run install to update."; return 1; }
+  else
+    MONOLITH_TRANSPARENCY=1 link_overlay "$variant" \
+      || { err "Glass overlay missing in $variant; re-run install to update."; return 1; }
+  fi
+  unset MONOLITH_TRANSPARENCY
+  printf '\n  %sRestart running GTK apps to pick up the change.%s\n' "$D" "$R"
+}
+
 apply_theme() {
   local variant="$1"
   step "Selecting $variant"
@@ -321,27 +396,7 @@ apply_theme() {
   fi
 
   apply_icons
-
-  local src="$dest/$variant/gtk-4.0/libadwaita.css"
-  if [ -f "$src" ]; then
-    mkdir -p "$config/gtk-4.0"
-    if [ -e "$overlay" ] && [ ! -L "$overlay" ]; then
-      warn "$overlay already exists and is not ours"
-      if [ ! -e "$overlay.before-monolith" ]; then
-        if confirm "Back it up and replace it?" y; then
-          mv "$overlay" "$overlay.before-monolith"
-          ok "Saved original as $(basename "$overlay").before-monolith"
-        else
-          warn "libadwaita apps will stay unthemed"
-          return 0
-        fi
-      else
-        rm -f "$overlay"
-      fi
-    fi
-    ln -sfn "$src" "$overlay"
-    ok "GTK 4 overlay linked (follows light/dark setting)"
-  fi
+  link_overlay "$variant" || true
   printf '\n  %sRestart running GTK apps to pick up the change.%s\n' "$D" "$R"
 }
 
@@ -565,6 +620,10 @@ show_status() {
     "$(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null || echo '(extension not installed)')"
   if [ -L "$overlay" ]; then
     printf '  %-16s -> %s\n' "gtk-4.0 overlay" "$(readlink "$overlay")"
+    case "$(readlink "$overlay")" in
+      */libadwaita-solid.css) printf '  %-16s %s\n' "transparency" "off (opaque)" ;;
+      */libadwaita.css)       printf '  %-16s %s\n' "transparency" "on (glass)" ;;
+    esac
   elif [ -e "$overlay" ]; then
     printf '  %-16s %s\n' "gtk-4.0 overlay" "present, not a Monolith link"
   else
@@ -641,6 +700,19 @@ run_bootstrap() {
 }
 
 # Manager mode (interactive)
+transparency_flow() {
+  local state="on (glass)"
+  transparency_enabled || state="off (opaque)"
+  menu "Transparency and blur effects are currently $state." \
+    "Enable|Blurred translucent glass chrome (default)" \
+    "Disable|Opaque solid chrome without blur" \
+    "Back|Return without changing anything"
+  case "$CHOICE" in
+    Enable)  apply_transparency on ;;
+    Disable) apply_transparency off ;;
+  esac
+}
+
 flatpak_flow() {
   if ! command -v flatpak >/dev/null; then
     step "Flatpak"; warn "flatpak is not installed; nothing to configure."; return 0
@@ -718,6 +790,7 @@ run_manager() {
   while true; do
     menu "What would you like to do?" \
       "Switch variant|Choose Light, Dark, or Auto" \
+      "Transparency|Toggle blurred glass or opaque chrome" \
       "Flatpak|Grant or revoke sandbox access" \
       "Editor scheme|Match GtkSourceView editors to the theme" \
       "Status|Show what is currently active" \
@@ -727,6 +800,7 @@ run_manager() {
 
     case "$CHOICE" in
       "Switch variant")     choose_theme_flow ;;
+      Transparency)         transparency_flow ;;
       Flatpak)              flatpak_flow ;;
       "Editor scheme")      scheme_flow ;;
       Status)               step "Status"; show_status ;;
@@ -740,17 +814,19 @@ run_manager() {
 
 # CLI flags
 case "${1:-}" in
-  --install)       assume_yes=1; preflight
-                   install_payload && apply_theme "${2:-$(default_theme)}"; exit $? ;;
-  --uninstall)     assume_yes=1; do_uninstall; exit $? ;;
-  --flatpak)       flatpak_support on; exit $? ;;
-  --no-flatpak)    flatpak_support off; exit $? ;;
-  --schemes)       want="${2:-$(scheme_for "$(default_theme)")}"
-                   [ -e "$SCHEMES_DIR/$want.xml" ] || die "Not an installed scheme: $want"
-                   apply_schemes "$want"; exit $? ;;
-  --no-schemes)    reset_schemes; ok "Editors reset to their default scheme"; exit 0 ;;
-  --status)        show_status; exit 0 ;;
-  --help|-h)       sed -n '2,23p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
+  --install)         assume_yes=1; preflight
+                     install_payload && apply_theme "${2:-$(default_theme)}"; exit $? ;;
+  --uninstall)       assume_yes=1; do_uninstall; exit $? ;;
+  --transparency)    apply_transparency on; exit $? ;;
+  --no-transparency) apply_transparency off; exit $? ;;
+  --flatpak)         flatpak_support on; exit $? ;;
+  --no-flatpak)      flatpak_support off; exit $? ;;
+  --schemes)         want="${2:-$(scheme_for "$(default_theme)")}"
+                     [ -e "$SCHEMES_DIR/$want.xml" ] || die "Not an installed scheme: $want"
+                     apply_schemes "$want"; exit $? ;;
+  --no-schemes)      reset_schemes; ok "Editors reset to their default scheme"; exit 0 ;;
+  --status)          show_status; exit 0 ;;
+  --help|-h)         sed -n '2,26p' "${self:-$0}" 2>/dev/null | sed 's/^# \?//'; exit 0 ;;
   "")              ;;
   *)               die "Unknown option: $1 (try --help)" ;;
 esac
