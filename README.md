@@ -2,7 +2,7 @@
 
 A monochrome GTK and GNOME Shell theme for GNOME 51 / GTK 4.24+.
 
-Monolith strips Adwaita's blue tint to restore neutral Light and Dark grays, and frames GTK 4 apps as rounded island panels over a blurred translucent window shell.
+Monolith strips Adwaita's blue tint to restore neutral Light and Dark grays, and pairs unified blurred glass window chrome with rounded opaque content islands on GTK 4.24+.
 
 | | |
 |---|---|
@@ -34,9 +34,9 @@ monolith-theme --uninstall          # Revert and uninstall
 ## Design
 
 - **Neutral Palette**: Removes Adwaita's blue cast across Light and Dark surfaces. Accents use neutral gray, and elements drawn on top of accents (labels, checkmarks, switch knobs) match the window background so accents stay monochrome. Status colors (error, warning, success) remain native.
-- **Island Panels and Backdrop Blur**: On GTK 4.24+, application windows use a translucent `backdrop-filter` shell with `20px` outer corners, a `5px` outer frame, and `5px` gaps separating `15px`-rounded sidebar and content islands. Maximized and tiled windows drop outer rounding while keeping the islands; fullscreen collapses framing edge-to-edge.
+- **Unified Glass Chrome and Content Islands**: On GTK 4.24+, application windows share one blurred `0.88`-opacity neutral glass material across the window (`15px` native outer corners), sidebars, and top/bottom headerbars. Main content sits inside as an opaque `10px`-rounded island inset `5px` on its non-bar edges, aligning concentrically with the `15px` window curve and native libadwaita `9px` controls and rows. Maximized and tiled windows drop outer rounding while keeping the island; fullscreen collapses framing edge-to-edge.
 - **Icons**: Ships a `Monolith` icon theme that recolors Adwaita folder icons to monochrome and inherits Adwaita for everything else.
-- **Editor Schemes**: Installs matching GtkSourceView schemes for apps like Text Editor and Builder, replacing untouched Adwaita defaults without overriding custom choices. Syntax colors stay native. Use `monolith-theme --schemes` or `--no-schemes` to toggle.
+- **Editor Schemes and Terminal Palette**: Installs complete GtkSourceView 5/4/3 schemes (Text Editor, Builder, gedit, Meld) and a neutral `Monolith.palette` for Ptyxis (GNOME Terminal replacement), replacing untouched Adwaita/GNOME defaults without overriding custom choices. Syntax and ANSI semantic colors stay native. Use `monolith-theme --schemes` or `--no-schemes` to toggle.
 
 ### Lock Screen (Optional)
 

@@ -13,7 +13,7 @@ src/
   gtk-4.0/
     light.scss        Light token entry point
     dark.scss         Dark token entry point
-    style.scss        Shared island-panel and backdrop-blur styles
+    style.scss        Shared unified glass chrome and content island styles
   gtk-3.0/            GTK 3 override base and entry points
   gnome-shell/        GNOME Shell base and entry points
   icons/              Monochrome folder icons and icon theme metadata
@@ -27,7 +27,7 @@ tools/
   fetch-upstream.sh   Fetches pinned upstream sources into vendor/
   package.sh          Creates release archives and SHA256SUMS in dist/
   preview.sh          Renders docs/previews/ from compiled CSS and icons
-  schemes.sh          Generates GtkSourceView style schemes
+  schemes.sh          Generates GtkSourceView schemes and Ptyxis palette
 ```
 
 ## Build Pipeline
@@ -38,7 +38,7 @@ tools/
 - **GTK 3**: Bundles upstream `adw-gtk3` and appends our named-color overrides from `src/gtk-3.0/_base.scss`.
 - **GNOME Shell**: Compiles upstream Shell Sass with neutral base variables and substitutes runtime `-st-accent-*` keywords with literal monochrome hex values.
 - **Icons**: Copies `src/icons/` into `build/icons/Monolith/` (preserving symlinks); one neutral set serves both variants and inherits Adwaita for non-overridden icons.
-- **Editor Schemes**: Substitutes neutral grays and editor surfaces into upstream Adwaita GtkSourceView schemes in `build/schemes/`, leaving syntax colors untouched.
+- **Editor Schemes and Terminal Palette**: Generates complete GtkSourceView 5 (`build/schemes/`) and GtkSourceView 4/3 (`build/schemes/gtksourceview-4/`) schemes from upstream Adwaita plus `build/schemes/ptyxis/Monolith.palette` for Ptyxis, leaving syntax and ANSI semantic colors native.
 
 ## Design Rules
 
@@ -46,4 +46,4 @@ tools/
 2. **Variant-Independent GTK 4 Layout**: `src/gtk-4.0/style.scss` resolves all colors through CSS custom properties (`--window-shell-bg-color`, `--island-border-color`, `--window-bg-color`, etc.) rather than duplicating rules per variant.
 3. **Self-Contained GTK 3**: Bundling `adw-gtk3` avoids runtime `@import` failures across distros.
 4. **Native Status Colors**: Error, warning, success, and destructive colors are never overridden.
-5. **Non-Intrusive Editor Schemes**: Installation only replaces untouched Adwaita defaults; user-chosen schemes are preserved.
+5. **Non-Intrusive Schemes**: Installation only replaces untouched Adwaita/GNOME defaults; user-chosen editor schemes and terminal palettes are preserved.

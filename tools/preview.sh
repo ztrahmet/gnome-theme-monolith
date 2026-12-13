@@ -56,7 +56,7 @@ render() {
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="1060" height="470" viewBox="0 0 1060 470">
   <defs>
-    <clipPath id="win"><rect width="700" height="470" rx="20"/></clipPath>
+    <clipPath id="win"><rect width="700" height="470" rx="15"/></clipPath>
     <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="$fg" stop-opacity=".14"/>
       <stop offset="50%" stop-color="$fg" stop-opacity=".06"/>
@@ -66,64 +66,63 @@ render() {
   <g clip-path="url(#win)">
     <rect width="700" height="470" fill="url(#backdrop)"/>
     <rect width="700" height="470" fill="$shell"/>
-    <rect x="5" y="5" width="180" height="460" rx="15" fill="$side" stroke="$iborder"/>
-    <rect x="190" y="5" width="505" height="460" rx="15" fill="$view"/>
+    <rect x="180" y="46" width="515" height="419" rx="10" fill="$view"/>
 
-    <circle cx="27" cy="31" r="5" fill="none" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <line x1="31" y1="35" x2="34" y2="38" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <rect x="76" y="27" width="38" height="9" rx="4.5" fill="$sidefg" opacity=".8"/>
+    <circle cx="22" cy="24" r="5" fill="none" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
+    <line x1="26" y1="28" x2="29" y2="31" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
+    <rect x="71" y="20" width="38" height="9" rx="4.5" fill="$sidefg" opacity=".8"/>
     <g stroke="$sidefg" stroke-width="1.6" opacity=".8">
-      <line x1="152" y1="27" x2="166" y2="27"/>
-      <line x1="152" y1="31" x2="166" y2="31"/>
-      <line x1="152" y1="35" x2="166" y2="35"/>
+      <line x1="149" y1="20" x2="163" y2="20"/>
+      <line x1="149" y1="24" x2="163" y2="24"/>
+      <line x1="149" y1="28" x2="163" y2="28"/>
     </g>
 
-    <rect x="11" y="198" width="168" height="32" rx="9" fill="$acc" opacity=".25"/>
+    <rect x="6" y="191" width="168" height="32" rx="9" fill="$acc" opacity=".25"/>
     <g fill="$sidefg" opacity=".72">
-      <rect x="25" y="73"  width="34" height="9" rx="4.5"/>
-      <rect x="25" y="107" width="44" height="9" rx="4.5"/>
-      <rect x="25" y="141" width="48" height="9" rx="4.5"/>
-      <rect x="25" y="175" width="32" height="9" rx="4.5"/>
-      <rect x="25" y="244" width="66" height="9" rx="4.5"/>
-      <rect x="25" y="278" width="70" height="9" rx="4.5"/>
-      <rect x="25" y="312" width="50" height="9" rx="4.5"/>
-      <rect x="25" y="346" width="38" height="9" rx="4.5"/>
-      <rect x="25" y="389" width="82" height="9" rx="4.5"/>
+      <rect x="20" y="66"  width="34" height="9" rx="4.5"/>
+      <rect x="20" y="100" width="44" height="9" rx="4.5"/>
+      <rect x="20" y="134" width="48" height="9" rx="4.5"/>
+      <rect x="20" y="168" width="32" height="9" rx="4.5"/>
+      <rect x="20" y="237" width="66" height="9" rx="4.5"/>
+      <rect x="20" y="271" width="70" height="9" rx="4.5"/>
+      <rect x="20" y="305" width="50" height="9" rx="4.5"/>
+      <rect x="20" y="339" width="38" height="9" rx="4.5"/>
+      <rect x="20" y="382" width="82" height="9" rx="4.5"/>
     </g>
-    <rect x="25" y="210" width="52" height="9" rx="4.5" fill="$sidefg"/>
-    <line x1="17" y1="195" x2="173" y2="195" stroke="$sidefg" stroke-opacity=".14"/>
-    <line x1="17" y1="375" x2="173" y2="375" stroke="$sidefg" stroke-opacity=".14"/>
+    <rect x="20" y="203" width="52" height="9" rx="4.5" fill="$sidefg"/>
+    <line x1="12" y1="188" x2="168" y2="188" stroke="$sidefg" stroke-opacity=".14"/>
+    <line x1="12" y1="368" x2="168" y2="368" stroke="$sidefg" stroke-opacity=".14"/>
 
-    <g stroke="$fg" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8">
-      <polyline points="214,27 208,32 214,37"/>
-      <polyline points="236,27 242,32 236,37"/>
+    <g stroke="$sidefg" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8">
+      <polyline points="204,20 198,25 204,30"/>
+      <polyline points="226,20 232,25 226,30"/>
     </g>
-    <rect x="262" y="17" width="292" height="30" rx="9" fill="$fg" opacity=".10"/>
-    <rect x="282" y="28" width="34" height="9" rx="4.5" fill="$fg" opacity=".5"/>
-    <rect x="324" y="28" width="4"  height="9" rx="2"   fill="$fg" opacity=".3"/>
-    <rect x="336" y="28" width="48" height="9" rx="4.5" fill="$fg" opacity=".9"/>
-    <g fill="$fg" opacity=".55">
-      <circle cx="536" cy="26" r="1.6"/><circle cx="536" cy="32" r="1.6"/><circle cx="536" cy="38" r="1.6"/>
+    <rect x="254" y="9" width="302" height="32" rx="9" fill="$sidefg" opacity=".10"/>
+    <rect x="274" y="21" width="34" height="9" rx="4.5" fill="$sidefg" opacity=".5"/>
+    <rect x="316" y="21" width="4"  height="9" rx="2"   fill="$sidefg" opacity=".3"/>
+    <rect x="328" y="21" width="48" height="9" rx="4.5" fill="$sidefg" opacity=".9"/>
+    <g fill="$sidefg" opacity=".55">
+      <circle cx="538" cy="19" r="1.6"/><circle cx="538" cy="25" r="1.6"/><circle cx="538" cy="31" r="1.6"/>
     </g>
-    <rect x="574" y="21" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
-    <rect x="606" y="21" width="22" height="22" rx="6" fill="$fg" opacity=".14"/>
-    <circle cx="660" cy="32" r="13" fill="$fg" opacity=".14"/>
-    <g stroke="$fg" stroke-width="1.7" stroke-linecap="round" opacity=".8">
-      <line x1="656" y1="28" x2="664" y2="36"/><line x1="664" y1="28" x2="656" y2="36"/>
+    <rect x="572" y="11" width="28" height="28" rx="9" fill="$sidefg" opacity=".14"/>
+    <rect x="606" y="11" width="28" height="28" rx="9" fill="$sidefg" opacity=".14"/>
+    <circle cx="677" cy="23" r="12" fill="$sidefg" opacity=".14"/>
+    <g stroke="$sidefg" stroke-width="1.7" stroke-linecap="round" opacity=".8">
+      <line x1="673" y1="19" x2="681" y2="27"/><line x1="681" y1="19" x2="673" y2="27"/>
     </g>
 EOF
 
   xs=(228 342 456 570); widths=(46 62 50 36)
   files=(places/folder places/folder-documents places/folder-pictures places/folder-music)
   for i in 0 1 2 3; do
-    inline "$icons/${files[$i]}.svg" "g${i}_" "${xs[$i]}" 95 72
-    printf '<rect x="%s" y="189" width="%s" height="9" rx="4.5" fill="%s" opacity=".7"/>' \
+    inline "$icons/${files[$i]}.svg" "g${i}_" "${xs[$i]}" 106 72
+    printf '<rect x="%s" y="198" width="%s" height="9" rx="4.5" fill="%s" opacity=".7"/>' \
            "$(( ${xs[$i]} + 36 - ${widths[$i]} / 2 ))" "${widths[$i]}" "$fg"
   done
 
   cat <<EOF
   </g>
-  <rect x=".5" y=".5" width="699" height="469" rx="20" fill="none"
+  <rect x=".5" y=".5" width="699" height="469" rx="15" fill="none"
         stroke="$fg" stroke-opacity="$edge"/>
 
   <rect x="730" y="18" width="310" height="334" rx="22" fill="$spanel"

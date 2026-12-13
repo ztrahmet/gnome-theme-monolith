@@ -15,7 +15,7 @@ The steps below cover manual installation from this archive.
 ```
 themes/     Monolith, Monolith-dark
 icons/      Monolith icon theme (folder icons; inherits Adwaita)
-schemes/    GtkSourceView editor schemes
+schemes/    GtkSourceView editor schemes and Ptyxis terminal palette
 ```
 
 ## Manual Installation
@@ -23,11 +23,14 @@ schemes/    GtkSourceView editor schemes
 Copy each directory into your home directory:
 
 ```bash
-mkdir -p ~/.local/share/themes ~/.local/share/icons ~/.local/share/gtksourceview-5/styles
+mkdir -p ~/.local/share/themes ~/.local/share/icons \
+         ~/.local/share/gtksourceview-5/styles \
+         ~/.local/share/org.gnome.Ptyxis/palettes
 
-cp -r  themes/*        ~/.local/share/themes/
-cp -a  icons/Monolith  ~/.local/share/icons/
-cp     schemes/*.xml   ~/.local/share/gtksourceview-5/styles/
+cp -r  themes/*                      ~/.local/share/themes/
+cp -a  icons/Monolith                ~/.local/share/icons/
+cp     schemes/*.xml                 ~/.local/share/gtksourceview-5/styles/
+cp     schemes/ptyxis/Monolith.palette ~/.local/share/org.gnome.Ptyxis/palettes/
 ```
 
 > Use `cp -a` for icons so `icons/Monolith/scalable/status/folder-open.svg` stays a symlink.
@@ -65,7 +68,7 @@ flatpak override --user --filesystem=xdg-data/themes:ro \
 
 ```bash
 rm -rf ~/.local/share/themes/Monolith ~/.local/share/themes/Monolith-dark ~/.local/share/icons/Monolith
-rm -f  ~/.local/share/gtksourceview-5/styles/Monolith*.xml ~/.config/gtk-4.0/gtk.css
+rm -f  ~/.local/share/gtksourceview-5/styles/Monolith*.xml ~/.local/share/org.gnome.Ptyxis/palettes/Monolith.palette ~/.config/gtk-4.0/gtk.css
 gsettings reset org.gnome.desktop.interface gtk-theme
 gsettings reset org.gnome.desktop.interface icon-theme
 gsettings reset org.gnome.shell.extensions.user-theme name
