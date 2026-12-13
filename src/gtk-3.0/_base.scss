@@ -51,14 +51,14 @@
 @define-color theme_unfocused_selected_fg_color #{$accent-fg-color};
 
 // Neutralize GNOME stock greys referenced by app stylesheets
-@define-color light_2 #f5f5f5;
-@define-color light_3 #dddddd;
-@define-color light_4 #bfbfbf;
-@define-color light_5 #999999;
-@define-color dark_1 #777777;
-@define-color dark_2 #5e5e5e;
-@define-color dark_3 #3d3d3d;
-@define-color dark_4 #242424;
+@define-color light_2 #{$light-2};
+@define-color light_3 #{$light-3};
+@define-color light_4 #{$light-4};
+@define-color light_5 #{$light-5};
+@define-color dark_1 #{$dark-1};
+@define-color dark_2 #{$dark-2};
+@define-color dark_3 #{$dark-3};
+@define-color dark_4 #{$dark-4};
 
 @define-color borders #{$borders};
 @define-color unfocused_borders #{$borders};

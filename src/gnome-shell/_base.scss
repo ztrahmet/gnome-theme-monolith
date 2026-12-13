@@ -5,14 +5,14 @@
 $is-light: $variant == 'light';
 
 // Neutralize stock palette greys used directly by upstream rules
-$light_2: #f5f5f5;
-$light_3: #dddddd;
-$light_4: #bfbfbf;
-$light_5: #999999;
-$dark_1:  #777777;
-$dark_2:  #5e5e5e;
-$dark_3:  #3d3d3d;
-$dark_4:  #242424;
+$light_2: $light-2;
+$light_3: $light-3;
+$light_4: $light-4;
+$light_5: $light-5;
+$dark_1:  $dark-1;
+$dark_2:  $dark-2;
+$dark_3:  $dark-3;
+$dark_4:  $dark-4;
 
 // Override upstream non-!default base variables
 $_base_color_light: $shell_system_fg_color;

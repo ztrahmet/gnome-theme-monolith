@@ -12,7 +12,7 @@
   --monolith-gap: 5px;
   --monolith-island-radius: 10px;   // 15px window - 5px frame
   --monolith-floating-radius: 6px;  // 10px island - 4px inset
-  --monolith-blur-radius: 24px;
+  --monolith-blur-radius: 40px;     // sigma 20px in GSK (standard frosted glass)
   --window-radius: 15px;            // libadwaita default
 }
 
@@ -364,6 +364,7 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   outline: 1px solid var(--island-border-color);
   outline-offset: -1px;
   box-shadow: 0 2px 12px var(--shade-color);
+  transition: background-color 200ms ease-out;
 }
 
 #{$app} overlay-split-view > .overlay-pane:backdrop {
