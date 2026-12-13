@@ -30,6 +30,9 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}"
 overlay="$config/gtk-4.0/gtk.css"
 ICONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 SCHEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gtksourceview-5/styles"
+SCHEMES_DIR_4="${XDG_DATA_HOME:-$HOME/.local/share}/gtksourceview-4/styles"
+SCHEMES_DIR_3="${XDG_DATA_HOME:-$HOME/.local/share}/gtksourceview-3.0/styles"
+PTYXIS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/org.gnome.Ptyxis/palettes"
 
 # GtkSourceView apps as schema:key (missing schemas are skipped)
 SCHEME_APPS="
@@ -349,6 +352,11 @@ flatpak_support() {
 
   if [ "$enable" = "off" ]; then
     flatpak override --user --nofilesystem=xdg-data/themes \
+                            --nofilesystem=xdg-data/icons \
+                            --nofilesystem=xdg-data/gtksourceview-5 \
+                            --nofilesystem=xdg-data/gtksourceview-4 \
+                            --nofilesystem=xdg-data/gtksourceview-3.0 \
+                            --nofilesystem=xdg-data/org.gnome.Ptyxis \
                             --nofilesystem=xdg-config/gtk-4.0 \
                             --nofilesystem=xdg-config/gtk-3.0 2>/dev/null
     [ -d "$HOME/.themes" ] && flatpak override --user --nofilesystem="$HOME/.themes" 2>/dev/null
@@ -357,9 +365,14 @@ flatpak_support() {
   fi
 
   flatpak override --user --filesystem=xdg-data/themes:ro \
+                          --filesystem=xdg-data/icons:ro \
+                          --filesystem=xdg-data/gtksourceview-5:ro \
+                          --filesystem=xdg-data/gtksourceview-4:ro \
+                          --filesystem=xdg-data/gtksourceview-3.0:ro \
+                          --filesystem=xdg-data/org.gnome.Ptyxis:ro \
                           --filesystem=xdg-config/gtk-4.0:ro \
                           --filesystem=xdg-config/gtk-3.0:ro 2>/dev/null \
-    && ok "Granted read-only access to themes and GTK config" \
+    && ok "Granted read-only access to themes, icons, schemes, and GTK config" \
     || { err "Could not set overrides; run as your user, without sudo."; return 1; }
   [ -d "$HOME/.themes" ] && flatpak override --user --filesystem="$HOME/.themes:ro" 2>/dev/null \
     && ok "~/.themes also shared"
@@ -413,11 +426,36 @@ install_schemes() {
   mkdir -p "$SCHEMES_DIR" || { warn "Could not create $SCHEMES_DIR"; return 0; }
   cp -f "$1"/Monolith*.xml "$SCHEMES_DIR/" 2>/dev/null \
     || { warn "Could not install the editor schemes."; return 0; }
-  ok "editor schemes -> $SCHEMES_DIR"
+  ok "editor schemes (GtkSourceView 5) -> $SCHEMES_DIR"
+  if [ -d "$1/gtksourceview-4" ]; then
+    mkdir -p "$SCHEMES_DIR_4" "$SCHEMES_DIR_3" 2>/dev/null || true
+    cp -f "$1/gtksourceview-4"/Monolith*.xml "$SCHEMES_DIR_4/" 2>/dev/null \
+      && ok "editor schemes (GtkSourceView 4) -> $SCHEMES_DIR_4" \
+      || warn "Could not install GtkSourceView 4 editor schemes."
+    cp -f "$1/gtksourceview-4"/Monolith*.xml "$SCHEMES_DIR_3/" 2>/dev/null || true
+  fi
+  if [ -f "$1/ptyxis/Monolith.palette" ]; then
+    mkdir -p "$PTYXIS_DIR" 2>/dev/null || true
+    cp -f "$1/ptyxis/Monolith.palette" "$PTYXIS_DIR/Monolith.palette" 2>/dev/null \
+      && ok "terminal palette (Ptyxis) -> $PTYXIS_DIR" \
+      || warn "Could not install Ptyxis terminal palette."
+  fi
+}
+
+ptyxis_profiles() {
+  local raw def uuids="" u
+  gsettings list-keys org.gnome.Ptyxis >/dev/null 2>&1 || return 0
+  def="$(gsettings get org.gnome.Ptyxis default-profile-uuid 2>/dev/null | tr -d "'")"
+  raw="$(gsettings get org.gnome.Ptyxis profile-uuids 2>/dev/null | tr -d "[]'," | sed 's/^@as *//')"
+  for u in $def $raw; do
+    [ -n "$u" ] || continue
+    case " $uuids " in *" $u "*) ;; *) uuids="$uuids $u" ;; esac
+  done
+  printf '%s' "${uuids# }"
 }
 
 each_scheme_app() {
-  local action="$1" id="${2:-}" entry schema key cur n=0
+  local action="$1" id="${2:-}" entry schema key cur n=0 uuid path
   for entry in $SCHEME_APPS; do
     schema="${entry%%:*}"; key="${entry#*:}"
     gsettings writable "$schema" "$key" >/dev/null 2>&1 || continue
@@ -430,19 +468,31 @@ each_scheme_app() {
                gsettings reset "$schema" "$key" 2>/dev/null && n=$((n + 1)) ;; esac ;;
     esac
   done
+  for uuid in $(ptyxis_profiles); do
+    path="org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$uuid/"
+    gsettings writable "$path" palette >/dev/null 2>&1 || continue
+    cur="$(gsettings get "$path" palette 2>/dev/null | tr -d "'")"
+    case "$action" in
+      set)   gsettings set "$path" palette Monolith 2>/dev/null && n=$((n + 1)) ;;
+      adopt) case "$cur" in gnome|GNOME)
+               gsettings set "$path" palette Monolith 2>/dev/null && n=$((n + 1)) ;; esac ;;
+      reset) case "$cur" in Monolith)
+               gsettings reset "$path" palette 2>/dev/null && n=$((n + 1)) ;; esac ;;
+    esac
+  done
   echo "$n"
 }
 
 apply_schemes() {
   local n; n="$(each_scheme_app set "$1")"
   if [ "$n" -gt 0 ]; then ok "$1 applied to $n app(s)"
-  else warn "No installed app exposes an editor scheme setting."; fi
+  else warn "No installed app exposes an editor or terminal scheme setting."; fi
 }
 
-# Only replace untouched Adwaita defaults; keep custom user choices
+# Only replace untouched Adwaita/GNOME defaults; keep custom user choices
 adopt_schemes() {
   local n; n="$(each_scheme_app adopt "$1")"
-  [ "$n" -gt 0 ] && ok "$1 set in $n app(s) still on Adwaita"
+  [ "$n" -gt 0 ] && ok "$1 set in $n app(s) still on defaults"
   return 0
 }
 
@@ -450,8 +500,12 @@ reset_schemes() { each_scheme_app reset >/dev/null; }
 
 remove_schemes() {
   reset_schemes
-  rm -f "$SCHEMES_DIR"/Monolith*.xml 2>/dev/null
+  rm -f "$SCHEMES_DIR"/Monolith*.xml "$SCHEMES_DIR_4"/Monolith*.xml \
+        "$SCHEMES_DIR_3"/Monolith*.xml "$PTYXIS_DIR/Monolith.palette" 2>/dev/null
   rmdir "$SCHEMES_DIR" 2>/dev/null || true
+  rmdir "$SCHEMES_DIR_4" 2>/dev/null || true
+  rmdir "$SCHEMES_DIR_3" 2>/dev/null || true
+  rmdir "$PTYXIS_DIR" 2>/dev/null || true
 }
 
 install_manager() {
@@ -531,6 +585,11 @@ show_status() {
     printf '  %-16s %s\n' "editor schemes" "installed"
   else
     printf '  %-16s %s\n' "editor schemes" "not installed"
+  fi
+  if [ -e "$PTYXIS_DIR/Monolith.palette" ]; then
+    printf '  %-16s %s\n' "ptyxis palette" "installed"
+  elif command -v ptyxis >/dev/null; then
+    printf '  %-16s %s\n' "ptyxis palette" "not installed"
   fi
 }
 

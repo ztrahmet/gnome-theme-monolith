@@ -142,22 +142,47 @@ for t in $EXPECTED_THEMES; do
   fi
 done
 
-# Editor style schemes
+# Editor style schemes (GtkSourceView 5 + 4)
 schemes="$root/build/schemes"
 for id in Monolith Monolith-dark; do
   f="$schemes/$id.xml"
+  f4="$schemes/gtksourceview-4/$id.xml"
   if [ ! -f "$f" ]; then
     fail "style scheme $id.xml missing"
-  elif ! grep -q "<style-scheme id=\"$id\"" "$f"; then
-    fail "$id.xml does not declare id=\"$id\""
+  elif ! grep -q "<style-scheme id=\"$id\" name=" "$f"; then
+    fail "$id.xml does not declare id=\"$id\" and name"
   elif grep -q 'value=""' "$f"; then
     fail "$id.xml has an empty color value"
   elif grep -qE 'value="#(1d1d20|242428|F6F5F4|DEDDDA|C0BFBC|B0AFAC|9A9996|504E55|3D3846|241F31)"' "$f"; then
     fail "$id.xml still carries an upstream tinted grey"
+  elif ! grep -q 'name="accent_bg_color"' "$f" || ! grep -q 'name="headerbar_bg_color"' "$f" || ! grep -q 'name="selection"' "$f"; then
+    fail "$id.xml missing required metadata or selection styles"
   else
-    ok "$id.xml is neutral"
+    ok "$id.xml (GtkSourceView 5) is complete and neutral"
+  fi
+
+  if [ ! -f "$f4" ]; then
+    fail "GtkSourceView 4 style scheme $id.xml missing"
+  elif grep -q '<metadata>' "$f4" || grep -q '#rgba(' "$f4"; then
+    fail "GtkSourceView 4 $id.xml contains unsupported metadata or #rgba()"
+  elif ! grep -q 'name="selection"' "$f4"; then
+    fail "GtkSourceView 4 $id.xml missing selection style"
+  else
+    ok "$id.xml (GtkSourceView 4) is compatible and neutral"
   fi
 done
+
+# Ptyxis terminal palette
+pp="$schemes/ptyxis/Monolith.palette"
+if [ ! -f "$pp" ]; then
+  fail "Ptyxis palette Monolith.palette missing"
+elif ! grep -q '^Name=Monolith$' "$pp" || ! grep -q '^\[Light\]$' "$pp" || ! grep -q '^\[Dark\]$' "$pp"; then
+  fail "Monolith.palette missing required sections"
+elif grep -qE '#(1c1c1f|2e2e32|1d1d20|241f31|5e5c64|c0bfbc|f6f5f4)' "$pp"; then
+  fail "Monolith.palette still carries a tinted upstream grey"
+else
+  ok "Monolith.palette (Ptyxis) is complete and neutral"
+fi
 
 # Monochrome accent invariant: accent-fg equals window-bg
 for v in light dark; do
