@@ -247,7 +247,7 @@ else
   style_ok=1
   for v in light dark; do
     f="$root/build/css/gtk4-$v.css"
-    for tok in --window-shell-bg-color --window-shell-backdrop-color --island-border-color; do
+    for tok in --window-shell-bg-color --window-shell-backdrop-color --island-border-color --popover-glass-bg-color --toast-glass-bg-color --floating-glass-bg-color --osd-glass-bg-color; do
       if ! grep -q -- "$tok:" "$f"; then
         fail "gtk4-$v.css missing $tok token"
         style_ok=0
@@ -258,7 +258,7 @@ else
       style_ok=0
     fi
   done
-  for needle in "--border-opacity: 50%;" "--monolith-blur-radius: 0px;" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
+  for needle in "--border-opacity: 50%;" "--monolith-popover-blur:" ".osd-box" ".floating-bar" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
     if ! grep -q -- "$needle" "$root/build/css/gtk4-style.css"; then
       fail "gtk4-style.css missing '$needle'"
       style_ok=0
@@ -282,7 +282,7 @@ else
       done
     done
     sf="$themes/$t/gtk-4.0/libadwaita-solid.css"
-    for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--monolith-blur-radius: 0px"; do
+    for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--popover-glass-bg-color: var(--popover-bg-color)" "--monolith-blur-radius: 0px"; do
       if ! grep -q -- "$needle" "$sf"; then
         fail "$t/gtk-4.0/libadwaita-solid.css missing '$needle'"
         style_ok=0

@@ -93,6 +93,12 @@
     --window-shell-bg-color: #{$window-shell-bg-color};
     --window-shell-backdrop-color: #{$window-shell-backdrop-color};
     --island-border-color: #{$island-border-color};
+    --toast-bg-color: #{$toast-bg-color};
+    --popover-glass-bg-color: #{$popover-glass-bg-color};
+    --toast-glass-bg-color: #{$toast-glass-bg-color};
+    --floating-glass-bg-color: #{$floating-glass-bg-color};
+    --floating-glass-backdrop-color: #{$floating-glass-backdrop-color};
+    --osd-glass-bg-color: #{$osd-glass-bg-color};
 
     --light-1: #{$light-1};
     --light-2: #{$light-2};
@@ -108,7 +114,7 @@
 }
 
 @mixin emit-chrome() {
-  toast { background: #{$toast-bg-color}; }
+  toast { background: var(--toast-bg-color); }
   tooltip.background { background-color: #{$tooltip-bg-color}; }
   window.csd { outline-color: var(--window-outline-color); }
 

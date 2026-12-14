@@ -6,13 +6,17 @@
 //   1. Unified glass chrome  - transparent layout containers, sidebars, top/bottom bars
 //   2. Content islands       - opaque 10px surfaces inset 5px on non-bar edges (10 + 5 = 15)
 //   3. Island edge clipping  - 10px clips on GTK_OVERFLOW_HIDDEN children and flush edge bands
-//   4. Corner overlays       - 6px concentric floating pills inset 4px inside 10px islands
+//   4. Floating overlays     - frosted glass popovers/dropdowns/toasts/OSD and 6px corner pills
 
 :root {
   --monolith-gap: 5px;
   --monolith-island-radius: 10px;   // 15px window - 5px frame
   --monolith-floating-radius: 6px;  // 10px island - 4px inset
-  --monolith-blur-radius: 40px;     // sigma 20px in GSK (standard frosted glass)
+  --monolith-blur-radius: 40px;     // window shell & overlay drawer (sigma 20px)
+  --monolith-popover-blur: 24px;    // popovers, dropdowns, menus (sigma 12px)
+  --monolith-toast-blur: 24px;      // bottom popup toasts (sigma 12px)
+  --monolith-floating-blur: 20px;   // corner info boxes & OSD pills (sigma 10px)
+  --monolith-tooltip-blur: 16px;    // compact tooltips (sigma 8px)
   --window-radius: 15px;            // libadwaita default
 }
 
@@ -77,7 +81,6 @@ $flush-scopes: ".top-bar", ".bottom-bar", ".sidebar-pane", ".overlay-pane", "lea
   --window-radius: 0px;
   --monolith-gap: 0px;
   --monolith-island-radius: 0px;
-  --monolith-blur-radius: 0px;
   background-color: var(--window-bg-color);
   backdrop-filter: none;
   outline: none;
@@ -877,8 +880,70 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
 }
 
 // -----------------------------------------------------------------------------
-// 4. Concentric corner overlays inside content islands
+// 4. Frosted popups, floating overlays, and concentric corner pills
 // -----------------------------------------------------------------------------
+
+// Frosted glass on floating popups (dropdowns, menus, context menus, popovers)
+window:not(.solid-csd) popover > contents,
+window:not(.solid-csd) popover > arrow {
+  background-color: var(--popover-glass-bg-color);
+  backdrop-filter: blur(var(--monolith-popover-blur));
+}
+
+window:not(.solid-csd) popover.osd > contents,
+window:not(.solid-csd) popover.osd > arrow,
+window:not(.solid-csd) popover.touch-selection > contents,
+window:not(.solid-csd) popover.touch-selection > arrow,
+window:not(.solid-csd) popover.magnifier > contents,
+window:not(.solid-csd) popover.magnifier > arrow,
+window:not(.solid-csd) .osd popover > contents,
+window:not(.solid-csd) .osd popover > arrow {
+  background-color: rgba(24, 24, 24, .68);
+}
+
+// Compact tooltips
+tooltip.background {
+  background-color: rgba(28, 28, 28, .78);
+  backdrop-filter: blur(var(--monolith-tooltip-blur));
+}
+
+// Bottom popup messages (AdwToast)
+toast {
+  background: none;
+  background-color: var(--toast-glass-bg-color);
+  backdrop-filter: blur(var(--monolith-toast-blur));
+}
+
+// Zoom / media / OSD controls (Loupe .osd-box, OSD toolbars & buttons, fullscreen popups)
+window:not(.solid-csd) .osd-box {
+  background-color: var(--osd-glass-bg-color);
+  backdrop-filter: blur(var(--monolith-floating-blur));
+}
+
+window:not(.solid-csd) .fullscreen-osd,
+window:not(.solid-csd) #fullscreen-popup,
+window:not(.solid-csd) .app-notification,
+window:not(.solid-csd) .toolbar.osd,
+window:not(.solid-csd) button.osd,
+window:not(.solid-csd) menubutton.osd > button,
+window:not(.solid-csd) tabthumbnail button > image,
+window:not(.solid-csd) .osd:not(progressbar):not(button):not(menubutton):not(splitbutton):not(inline-view-switcher):not(window):not(dialog):not(popover) {
+  backdrop-filter: blur(var(--monolith-floating-blur));
+}
+
+// Corner floating info boxes (Nautilus/Epiphany .floating-bar, Text Editor positionlabel)
+window:not(.solid-csd) .floating-bar,
+window:not(.solid-csd) page positionlabel {
+  background: none;
+  background-color: var(--floating-glass-bg-color);
+  backdrop-filter: blur(var(--monolith-floating-blur));
+  box-shadow: 0 1px 4px var(--shade-color);
+}
+
+window:not(.solid-csd) .floating-bar:backdrop,
+window:not(.solid-csd) page positionlabel:backdrop {
+  background-color: var(--floating-glass-backdrop-color);
+}
 
 #{$app} .floating-bar,
 #{$app} page positionlabel {
@@ -894,6 +959,13 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
     --border-opacity: 50%;
     --island-border-color: color-mix(in srgb, currentColor 50%, transparent);
     --window-outline-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+
+  window:not(.solid-csd) .osd-box,
+  window:not(.solid-csd) .floating-bar,
+  window:not(.solid-csd) page positionlabel {
+    outline: 1px solid var(--island-border-color);
+    outline-offset: -1px;
   }
 
   $w-hc: "#{$w}:not(.fullscreen)";
