@@ -174,8 +174,10 @@ confirm() {
 
 # Helpers
 scheme_now() {
-  [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" = "'default'" ] \
-    && echo light || echo dark
+  case "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" in
+    "'default'"|"'prefer-light'") echo light ;;
+    *)                            echo dark ;;
+  esac
 }
 
 auto_variant() {
@@ -190,7 +192,7 @@ installed_themes() {
 }
 is_installed() { [ -n "$(installed_themes)" ]; }
 
-REQUIRED_FILES="index.theme LICENSE.adw-gtk3 gtk-3.0/gtk.css gtk-3.0/gtk-dark.css gtk-3.0/assets gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css gtk-4.0/libadwaita-solid.css gnome-shell/gnome-shell.css"
+REQUIRED_FILES="index.theme LICENSE.adw-gtk3 gtk-3.0/gtk.css gtk-3.0/gtk-dark.css gtk-3.0/assets gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/assets gtk-4.0/libadwaita.css gtk-4.0/libadwaita-solid.css gnome-shell/gnome-shell.css"
 incomplete_themes() {
   local tree f
   for tree in $(installed_themes); do
@@ -387,6 +389,18 @@ apply_theme() {
 
   gsettings set org.gnome.desktop.interface gtk-theme "$variant" 2>/dev/null \
     && ok "GTK 3 theme set" || warn "Could not set gtk-theme"
+
+  local want_scheme cur_scheme
+  case "$variant" in
+    *-dark) want_scheme="prefer-dark" ;;
+    *)      want_scheme="default" ;;
+  esac
+  cur_scheme="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")"
+  if { [ "$want_scheme" = "prefer-dark" ] && [ "$cur_scheme" != "prefer-dark" ]; } || \
+     { [ "$want_scheme" = "default" ] && [ "$cur_scheme" = "prefer-dark" ]; }; then
+    gsettings set org.gnome.desktop.interface color-scheme "$want_scheme" 2>/dev/null \
+      && ok "Desktop color scheme synced ($want_scheme)" || true
+  fi
 
   if gsettings writable org.gnome.shell.extensions.user-theme name >/dev/null 2>&1; then
     gsettings set org.gnome.shell.extensions.user-theme name "$variant"

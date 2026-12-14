@@ -48,6 +48,7 @@ REQUIRED_FILES=(
   "gtk-3.0/assets"
   "gtk-4.0/gtk.css"
   "gtk-4.0/gtk-dark.css"
+  "gtk-4.0/assets"
   "gtk-4.0/libadwaita.css"
   "gtk-4.0/libadwaita-solid.css"
   "gnome-shell/gnome-shell.css"
@@ -72,6 +73,9 @@ for t in $EXPECTED_THEMES; do
   scheme="$(sed -n 's/^X-Monolith-Scheme=//p' "$theme_dir/index.theme" | tr -d ' ')"
   if [ "$scheme" != "light" ] && [ "$scheme" != "dark" ]; then
     fail "$t has invalid X-Monolith-Scheme='$scheme' (expected light or dark)"
+  fi
+  if ! grep -q '^IconTheme=Monolith$' "$theme_dir/index.theme"; then
+    fail "$t index.theme does not declare IconTheme=Monolith"
   fi
 done
 
@@ -143,6 +147,44 @@ for t in $EXPECTED_THEMES; do
   fi
 done
 
+# GTK 3 neutral overrides and monochrome suggested-action contrast
+gtk3_ok=1
+for v in light dark; do
+  f="$root/build/css/gtk3-overrides-$v.css"
+  for needle in "@define-color thumbnail_bg_color" "@define-color scrollbar_outline_color" "button.suggested-action:not(.flat)" "color: @accent_fg_color;"; do
+    if ! grep -q -- "$needle" "$f"; then
+      fail "gtk3-overrides-$v.css missing '$needle'"
+      gtk3_ok=0
+    fi
+  done
+done
+[ "$gtk3_ok" -eq 1 ] && ok "GTK 3 overrides neutralize tinted tokens and fix suggested-action contrast"
+
+# GNOME Shell monochrome focus rings and unified OSD tone
+shell_ok=1
+for v in light dark; do
+  f="$root/build/css/shell-$v.css"
+  if grep -qE 'st-(lighten\(#e4e4e4, 30%\)|darken\(#242424, 20%\))' "$f"; then
+    fail "shell-$v.css contains clipped monochrome focus ring"
+    shell_ok=0
+  fi
+  if ! grep -q -- '.quick-toggle-has-menu .quick-toggle-menu-button:checked' "$f"; then
+    fail "shell-$v.css missing split quick-toggle contrast override"
+    shell_ok=0
+  fi
+done
+osd_light="$(sed -n '/\.osd-window {/,/}/p' "$root/build/css/shell-light.css" | sed -n 's/.*background-color: \([^;]*\);.*/\1/p' | head -1)"
+osd_dark="$(sed -n '/\.osd-window {/,/}/p' "$root/build/css/shell-dark.css" | sed -n 's/.*background-color: \([^;]*\);.*/\1/p' | head -1)"
+if [ -z "$osd_light" ] || [ "$osd_light" != "$osd_dark" ]; then
+  fail "GNOME Shell OSD bg differs between light ($osd_light) and dark ($osd_dark)"
+  shell_ok=0
+fi
+if ! grep -q 'calendar-today-light\.svg' "$root/build/css/shell-dark.css"; then
+  fail "shell-dark.css missing dark calendar-today-light.svg dot override"
+  shell_ok=0
+fi
+[ "$shell_ok" -eq 1 ] && ok "GNOME Shell focus rings, split quick toggles, calendar dot, and OSD tone are consistent"
+
 # Editor style schemes (GtkSourceView 5 + 4)
 schemes="$root/build/schemes"
 for id in Monolith Monolith-dark; do
@@ -156,7 +198,7 @@ for id in Monolith Monolith-dark; do
     fail "$id.xml has an empty color value"
   elif grep -qE 'value="#(1d1d20|242428|F6F5F4|DEDDDA|C0BFBC|B0AFAC|9A9996|504E55|3D3846|241F31)"' "$f"; then
     fail "$id.xml still carries an upstream tinted grey"
-  elif ! grep -q 'name="accent_bg_color"' "$f" || ! grep -q 'name="headerbar_bg_color"' "$f" || ! grep -q 'name="selection"' "$f"; then
+  elif ! grep -q 'name="accent_bg_color"' "$f" || ! grep -q 'name="headerbar_bg_color"' "$f" || ! grep -q 'name="dialog_fg_color"' "$f" || ! grep -q 'name="selection"' "$f"; then
     fail "$id.xml missing required metadata or selection styles"
   else
     ok "$id.xml (GtkSourceView 5) is complete and neutral"
@@ -211,8 +253,25 @@ else
         style_ok=0
       fi
     done
+    if ! grep -q -- "outline-color: var(--window-outline-color);" "$f"; then
+      fail "gtk4-$v.css window.csd outline-color does not use var(--window-outline-color)"
+      style_ok=0
+    fi
+  done
+  for needle in "--border-opacity: 50%;" "--monolith-blur-radius: 0px;" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
+    if ! grep -q -- "$needle" "$root/build/css/gtk4-style.css"; then
+      fail "gtk4-style.css missing '$needle'"
+      style_ok=0
+    fi
   done
   for t in $EXPECTED_THEMES; do
+    for rel in gtk-4.0/gtk.css gtk-4.0/gtk-dark.css; do
+      f="$themes/$t/$rel"
+      if grep -q 'theme/Default/Default-' "$f"; then
+        fail "$t/$rel still imports legacy blue-hardcoded GTK Default theme"
+        style_ok=0
+      fi
+    done
     for rel in gtk-4.0/gtk.css gtk-4.0/gtk-dark.css gtk-4.0/libadwaita.css; do
       f="$themes/$t/$rel"
       for needle in "backdrop-filter:" "--window-radius: 15px" "--monolith-island-radius: 10px" "--monolith-gap: 5px"; do

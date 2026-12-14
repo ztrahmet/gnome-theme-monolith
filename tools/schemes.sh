@@ -85,6 +85,7 @@ generate() {
     <property name="popover_bg_color">$pop</property>
     <property name="popover_fg_color">$fg</property>
     <property name="dialog_bg_color">$dlg</property>
+    <property name="dialog_fg_color">$fg</property>
     <property name="accent_bg_color">$acc</property>
     <property name="accent_fg_color">$accfg</property>
     <property name="accent_color">$acc</property>

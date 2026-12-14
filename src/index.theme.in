@@ -9,6 +9,6 @@ X-Monolith-Scheme=@SCHEME@
 [X-GNOME-Metatheme]
 GtkTheme=@NAME@
 MetacityTheme=@NAME@
-IconTheme=Adwaita
+IconTheme=Monolith
 CursorTheme=Adwaita
 ButtonLayout=:minimize,maximize,close
