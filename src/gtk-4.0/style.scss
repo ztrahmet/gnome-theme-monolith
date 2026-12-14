@@ -16,8 +16,8 @@
   --window-radius: 15px;            // libadwaita default
 }
 
-// App windows only (exclude popups, tooltips, DnD, fallbacks, small dialogs)
-$w: "window.csd:not(.popup):not(.tooltip):not(.dnd):not(.solid-csd):not(.ssd):not(.ssd-frame):not(.messagedialog):not(.dialog-window):not(.about):not(.aboutdialog):not(.adaptive-preview):not(.message)";
+// App windows only (exclude popups, tooltips, DnD, fallbacks, dialogs)
+$w: "window.csd:not(.popup):not(.tooltip):not(.dnd):not(.solid-csd):not(.ssd):not(.ssd-frame):not(.dialog):not(.messagedialog):not(.dialog-window):not(.about):not(.aboutdialog):not(.print):not(.pagesetup):not(.colorchooser):not(.adaptive-preview):not(.message)";
 
 // Main app subtree inside AdwDialogHost (excludes sibling dialog-host > dialog sheets)
 $app: "#{$w} > dialog-host > widget";
@@ -77,6 +77,7 @@ $flush-scopes: ".top-bar", ".bottom-bar", ".sidebar-pane", ".overlay-pane", "lea
   --window-radius: 0px;
   --monolith-gap: 0px;
   --monolith-island-radius: 0px;
+  --monolith-blur-radius: 0px;
   background-color: var(--window-bg-color);
   backdrop-filter: none;
   outline: none;
@@ -136,6 +137,19 @@ $flush-scopes: ".top-bar", ".bottom-bar", ".sidebar-pane", ".overlay-pane", "lea
 #{$w}.fullscreen > dialog-host > widget overlay-split-view > .sidebar-pane,
 #{$w}.fullscreen > dialog-host > widget navigation-split-view > .sidebar-pane {
   background-color: var(--sidebar-bg-color);
+}
+
+#{$w}.fullscreen > dialog-host > widget overlay-split-view > .sidebar-pane:backdrop,
+#{$w}.fullscreen > dialog-host > widget navigation-split-view > .sidebar-pane:backdrop {
+  background-color: var(--sidebar-backdrop-color);
+}
+
+#{$w}.fullscreen > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane {
+  background-color: var(--secondary-sidebar-bg-color);
+}
+
+#{$w}.fullscreen > dialog-host > widget :not(.isolated) > .content-pane :not(.isolated) > .sidebar-pane:backdrop {
+  background-color: var(--secondary-sidebar-backdrop-color);
 }
 
 // Clear upstream sidebar edge dividers
@@ -199,7 +213,10 @@ $flush-scopes: ".top-bar", ".bottom-bar", ".sidebar-pane", ".overlay-pane", "lea
   }
 }
 
-#{$app} > widget > box > leaflet > separator {
+#{$app} > widget > box > leaflet > separator,
+#{$app} > widget > leaflet > separator,
+#{$app} > widget > toastoverlay > leaflet > separator,
+#{$app} flap > separator {
   background: none;
   min-width: 0;
 }
@@ -211,17 +228,47 @@ banner {
 
 // OverlaySplitView cannot drop content-pane side margin when closed, so trim 5px on the
 // sidebar's inner edge only (outer edge stays native, never doubling spacing)
-$sb-items: "> row", "> separator", "> .header > separator", "> .header > box";
+$sb-items: ".navigation-sidebar > row", ".navigation-sidebar > separator", ".navigation-sidebar > .header > separator", ".navigation-sidebar > .header > box", "sidebar > scrolledwindow .prefix", "sidebar > scrolledwindow .suffix";
+$sb-bars: "searchbar > revealer > box", "actionbar > revealer > box", ".toolbar";
 
 @each $item in $sb-items {
-  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(ltr) .navigation-sidebar #{$item},
-  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl) .navigation-sidebar #{$item} {
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(ltr) #{$item},
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl) #{$item} {
     margin-right: 1px;
   }
 
-  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(rtl) .navigation-sidebar #{$item},
-  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr) .navigation-sidebar #{$item} {
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(rtl) #{$item},
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr) #{$item} {
     margin-left: 1px;
+  }
+
+  // 3-pane: inner start OverlaySplitView inside NavigationSplitView faces a 0px island edge
+  #{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(ltr) #{$item} {
+    margin-right: 6px;
+  }
+
+  #{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(rtl) #{$item} {
+    margin-left: 6px;
+  }
+}
+
+@each $bar in $sb-bars {
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(ltr) #{$bar},
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl) #{$bar} {
+    padding-right: 1px;
+  }
+
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(rtl) #{$bar},
+  #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr) #{$bar} {
+    padding-left: 1px;
+  }
+
+  #{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(ltr) #{$bar} {
+    padding-right: 6px;
+  }
+
+  #{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(rtl) #{$bar} {
+    padding-left: 6px;
   }
 }
 
@@ -236,6 +283,14 @@ $sb-items: "> row", "> separator", "> .header > separator", "> .header > box";
   padding-left: 2px;
 }
 
+#{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(ltr) headerbar > windowhandle > box {
+  padding-right: 7px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(rtl) headerbar > windowhandle > box {
+  padding-left: 7px;
+}
+
 // PreferencesPage uses 12px horizontal clamp margins, so 7px inner margin aligns at 12px (7 + 5)
 #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(ltr) preferencespage > scrolledwindow > viewport > clamp > box,
 #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(rtl) preferencespage > scrolledwindow > viewport > clamp > box {
@@ -245,6 +300,14 @@ $sb-items: "> row", "> separator", "> .header > separator", "> .header > box";
 #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane:not(.end):dir(rtl) preferencespage > scrolledwindow > viewport > clamp > box,
 #{$w}:not(.fullscreen) > dialog-host > widget overlay-split-view > .sidebar-pane.end:dir(ltr) preferencespage > scrolledwindow > viewport > clamp > box {
   margin-left: 7px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(ltr) preferencespage > scrolledwindow > viewport > clamp > box {
+  margin-right: 12px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget navigation-split-view > .content-pane overlay-split-view > .sidebar-pane:not(.end):dir(rtl) preferencespage > scrolledwindow > viewport > clamp > box {
+  margin-left: 12px;
 }
 
 // -----------------------------------------------------------------------------
@@ -262,7 +325,7 @@ $sb-items: "> row", "> separator", "> .header > separator", "> .header > box";
 }
 
 // Trim bottom-bar top padding by 5px so 5px island margin + 1px = 6px above/below on frame 0
-$bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > box", "headerbar > windowhandle > box";
+$bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > box", "headerbar > windowhandle > box", "tabbar tabbox", "tabbar .start-action", "tabbar .end-action";
 
 @each $bb in $bar-boxes {
   #{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar #{$bb} {
@@ -273,6 +336,7 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   #{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .bottom-bar #{$bb},
   #{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .bottom-bar #{$bb},
   #{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .bottom-bar #{$bb},
+  #{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .bottom-bar #{$bb},
   #{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar #{$bb} {
     padding-top: 6px;
   }
@@ -280,6 +344,77 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   #{$w}.workspace:not(.fullscreen) > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > .bottom-bar #{$bb} {
     padding-top: 1px;
   }
+}
+
+// ViewSwitcherBar uses -3px top margin on viewswitcher.narrow, so 3px prevents revealer clipping
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box {
+  padding-top: 3px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box,
+#{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box,
+#{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box,
+#{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box,
+#{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box,
+#{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box {
+  padding-top: 7px;
+}
+
+#{$w}.workspace:not(.fullscreen) > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > .bottom-bar viewswitcherbar actionbar > revealer > box {
+  padding-top: 3px;
+}
+
+// HeaderBar carries a 46px min-height (36px compact), so reduce by 5px to match trimmed padding
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar headerbar {
+  min-height: 41px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar headerbar.default-decoration {
+  min-height: 31px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview toolbarview > .bottom-bar headerbar,
+#{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .bottom-bar headerbar,
+#{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .bottom-bar headerbar,
+#{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .bottom-bar headerbar,
+#{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .bottom-bar headerbar,
+#{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar headerbar {
+  min-height: 46px;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview toolbarview > .bottom-bar headerbar.default-decoration,
+#{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .bottom-bar headerbar.default-decoration,
+#{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .bottom-bar headerbar.default-decoration,
+#{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .bottom-bar headerbar.default-decoration,
+#{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .bottom-bar headerbar.default-decoration,
+#{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar headerbar.default-decoration {
+  min-height: 36px;
+}
+
+#{$w}.workspace:not(.fullscreen) > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > .bottom-bar headerbar {
+  min-height: 41px;
+}
+
+#{$w}.workspace:not(.fullscreen) > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > .bottom-bar headerbar.default-decoration {
+  min-height: 31px;
+}
+
+// Stacked bottom bars add 3px box padding-top via .collapse-spacing; drop it above the 5px island gap
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar .collapse-spacing {
+  padding-top: 0;
+}
+
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview toolbarview > .bottom-bar .collapse-spacing,
+#{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .bottom-bar .collapse-spacing,
+#{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .bottom-bar .collapse-spacing,
+#{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .bottom-bar .collapse-spacing,
+#{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .bottom-bar .collapse-spacing,
+#{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .bottom-bar .collapse-spacing {
+  padding-top: 3px;
+}
+
+#{$w}.workspace:not(.fullscreen) > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > .bottom-bar .collapse-spacing {
+  padding-top: 0;
 }
 
 // Leaf content directly in barless split panes, navigation pages, or window roots
@@ -292,6 +427,14 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
     margin: var(--monolith-gap);
     background-color: var(--window-bg-color);
     border-radius: var(--monolith-island-radius);
+  }
+
+  // Outer ToolbarView already supplies the top glass bar
+  #{$app} toolbarview .content-pane > #{$leaf},
+  #{$app} toolbarview .content-pane > navigation-view-page > #{$leaf},
+  #{$app} toolbarview navigation-view > navigation-view-page > #{$leaf},
+  #{$app} toolbarview overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > #{$leaf} {
+    margin-top: 0;
   }
 }
 
@@ -309,9 +452,31 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
     border-radius: var(--monolith-island-radius);
   }
 
-  #{$w}:not(.fullscreen) > dialog-host > widget #{$lb} > actionbar > revealer > box,
-  #{$w}:not(.fullscreen) > dialog-host > widget #{$lb} > viewswitcherbar > actionbar > revealer > box {
+  #{$w}:not(.fullscreen) > dialog-host > widget #{$lb} > actionbar > revealer > box {
     padding-top: 1px;
+  }
+
+  #{$w}:not(.fullscreen) > dialog-host > widget #{$lb} > viewswitcherbar > actionbar > revealer > box {
+    padding-top: 3px;
+  }
+}
+
+// Single-AdwLeaflet legacy sidebar pane (CSS last-child) stays transparent glass;
+// unfolded content pane drops inner side margin so sidebar spacing is never doubled
+@each $lf in ("> widget > leaflet", "> widget > toastoverlay > leaflet") {
+  #{$app} #{$lf} > box:last-child > headerbar ~ #{$legacy-content} {
+    margin: 0;
+    background: none;
+    background-color: transparent;
+    border-radius: 0;
+  }
+
+  #{$app} #{$lf}:not(.folded) > box:not(:last-child):dir(ltr) > headerbar ~ #{$legacy-content} {
+    margin-left: 0;
+  }
+
+  #{$app} #{$lf}:not(.folded) > box:not(:last-child):dir(rtl) > headerbar ~ #{$legacy-content} {
+    margin-right: 0;
   }
 }
 
@@ -332,12 +497,20 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
 
 // Uncollapsed NavigationSplitView always has a start sidebar (collapsed removes .content-pane)
 #{$app} navigation-split-view > .content-pane:dir(ltr) toolbarview > #{$tv-content},
-#{$app} navigation-split-view > .content-pane:dir(ltr) > navigation-view-page > #{$pane-content} {
+#{$app} navigation-split-view > .content-pane:dir(ltr) toolbarview > multi-layout-view > box > widget:first-child,
+#{$app} toolbarview navigation-split-view > .content-pane:dir(ltr) > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(ltr) > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(ltr) > navigation-view-page > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(ltr) navigation-view > navigation-view-page > #{$pane-content} {
   margin-left: 0;
 }
 
 #{$app} navigation-split-view > .content-pane:dir(rtl) toolbarview > #{$tv-content},
-#{$app} navigation-split-view > .content-pane:dir(rtl) > navigation-view-page > #{$pane-content} {
+#{$app} navigation-split-view > .content-pane:dir(rtl) toolbarview > multi-layout-view > box > widget:first-child,
+#{$app} toolbarview navigation-split-view > .content-pane:dir(rtl) > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(rtl) > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(rtl) > navigation-view-page > #{$pane-content},
+#{$app} navigation-split-view > .content-pane:dir(rtl) navigation-view > navigation-view-page > #{$pane-content} {
   margin-right: 0;
 }
 
@@ -371,6 +544,16 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   background-color: var(--window-shell-backdrop-color);
 }
 
+#{$w}.fullscreen > dialog-host > widget overlay-split-view > .overlay-pane {
+  background-color: var(--sidebar-bg-color);
+  backdrop-filter: none;
+  outline: none;
+}
+
+#{$w}.fullscreen > dialog-host > widget overlay-split-view > .overlay-pane:backdrop {
+  background-color: var(--sidebar-backdrop-color);
+}
+
 #{$app} overlay-split-view > .overlay-pane > toolbarview,
 #{$app} overlay-split-view > .overlay-pane > navigation-view {
   border-radius: var(--monolith-island-radius);
@@ -402,6 +585,18 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   background: none;
   background-color: transparent;
   border-radius: 0;
+}
+
+@each $leaf in $leaves {
+  #{$app} .sidebar-pane navigation-view > navigation-view-page > #{$leaf},
+  #{$app} .overlay-pane navigation-view > navigation-view-page > #{$leaf},
+  #{$app} sheet navigation-view > navigation-view-page > #{$leaf},
+  #{$app} popover navigation-view > navigation-view-page > #{$leaf} {
+    margin: 0;
+    background: none;
+    background-color: transparent;
+    border-radius: 0;
+  }
 }
 
 // Restore content island for workspace greeter pages nested inside an outer workspace wrapper
@@ -460,6 +655,31 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   border-radius: var(--monolith-island-radius);
 }
 
+// Clip opaque GtkNotebook stacks touching plain GTK 4 island bottom corners (e.g. gtk4-demo)
+#{$w} > notebook > header.top ~ stack:not(:only-child),
+#{$w} > notebook > header.top ~ stack:not(:only-child) > scrolledwindow,
+#{$w} > notebook > header.top ~ stack:not(:only-child) > scrolledwindow > #{$scroll-child} {
+  border-radius: 0 0 var(--monolith-island-radius) var(--monolith-island-radius);
+}
+
+#{$w} > box.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child),
+#{$w} > box.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child) > scrolledwindow,
+#{$w} > box.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child) > scrolledwindow > #{$scroll-child},
+#{$w} > paned.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child),
+#{$w} > paned.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child) > scrolledwindow,
+#{$w} > paned.horizontal > notebook:last-child:dir(ltr) > header.top ~ stack:not(:only-child) > scrolledwindow > #{$scroll-child} {
+  border-radius: 0 0 var(--monolith-island-radius) 0;
+}
+
+#{$w} > box.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child),
+#{$w} > box.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child) > scrolledwindow,
+#{$w} > box.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child) > scrolledwindow > #{$scroll-child},
+#{$w} > paned.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child),
+#{$w} > paned.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child) > scrolledwindow,
+#{$w} > paned.horizontal > notebook:last-child:dir(rtl) > header.top ~ stack:not(:only-child) > scrolledwindow > #{$scroll-child} {
+  border-radius: 0 0 0 var(--monolith-island-radius);
+}
+
 @each $lb in $legacy-boxes {
   #{$app} #{$lb} > headerbar ~ stack > * {
     border-radius: var(--monolith-island-radius);
@@ -470,6 +690,31 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
 #{$app} banner > revealer > widget,
 #{$app} toolbarview > clamp > .small > .card {
   border-radius: var(--monolith-island-radius) var(--monolith-island-radius) 0 0;
+}
+
+// Banners placed in toolbarview top/bottom bars align horizontally with the content island
+// (0 top gap against headerbar, 0 sidebar-side gap in NavigationSplitView)
+#{$app} toolbarview > .top-bar banner > revealer > widget,
+#{$app} toolbarview > .bottom-bar banner > revealer > widget {
+  margin: 0 var(--monolith-gap) var(--monolith-gap) var(--monolith-gap);
+  border-radius: var(--monolith-island-radius);
+}
+
+// Stacked top bars (.collapse-spacing) add 3px box padding-bottom and shrink headerbar to 3px:
+// +3px top / 2px bottom keeps 6px above the banner and 5px between banner and island
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview > .top-bar .collapse-spacing banner > revealer > widget {
+  margin-top: 3px;
+  margin-bottom: 2px;
+}
+
+#{$app} navigation-split-view > .content-pane:dir(ltr) toolbarview > .top-bar banner > revealer > widget,
+#{$app} navigation-split-view > .content-pane:dir(ltr) toolbarview > .bottom-bar banner > revealer > widget {
+  margin-left: 0;
+}
+
+#{$app} navigation-split-view > .content-pane:dir(rtl) toolbarview > .top-bar banner > revealer > widget,
+#{$app} navigation-split-view > .content-pane:dir(rtl) toolbarview > .bottom-bar banner > revealer > widget {
+  margin-right: 0;
 }
 
 #{$app} .content-pane box.statusbar {
@@ -541,20 +786,40 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
   border-radius: 0;
 }
 
+#{$app} .sidebar-pane banner > revealer > widget,
+#{$app} .overlay-pane banner > revealer > widget,
+#{$app} .sidebar-pane toolbarview > .top-bar banner > revealer > widget,
+#{$app} .sidebar-pane toolbarview > .bottom-bar banner > revealer > widget,
+#{$app} .overlay-pane toolbarview > .top-bar banner > revealer > widget,
+#{$app} .overlay-pane toolbarview > .bottom-bar banner > revealer > widget,
+#{$app} toolbarview toolbarview > .top-bar banner > revealer > widget,
+#{$app} toolbarview toolbarview > .bottom-bar banner > revealer > widget,
+#{$app} toolbarview toolbarview banner > revealer > widget,
+#{$app} sheet toolbarview > .top-bar banner > revealer > widget,
+#{$app} sheet toolbarview > .bottom-bar banner > revealer > widget,
+#{$app} sheet banner > revealer > widget,
+#{$app} popover toolbarview > .top-bar banner > revealer > widget,
+#{$app} popover toolbarview > .bottom-bar banner > revealer > widget,
+#{$app} popover banner > revealer > widget,
+#{$w}.ptyxis-window > dialog-host > widget toolbarview > .top-bar banner > revealer > widget,
+#{$w}.ptyxis-window > dialog-host > widget toolbarview > .bottom-bar banner > revealer > widget,
+#{$w}.ptyxis-window > dialog-host > widget banner > revealer > widget,
+#{$w}:not(.fullscreen) > dialog-host > widget toolbarview toolbarview > .top-bar .collapse-spacing banner > revealer > widget,
+#{$w}:not(.fullscreen) > dialog-host > widget .sidebar-pane toolbarview > .top-bar .collapse-spacing banner > revealer > widget,
+#{$w}:not(.fullscreen) > dialog-host > widget .overlay-pane toolbarview > .top-bar .collapse-spacing banner > revealer > widget,
+#{$w}:not(.fullscreen) > dialog-host > widget sheet toolbarview > .top-bar .collapse-spacing banner > revealer > widget,
+#{$w}:not(.fullscreen) > dialog-host > widget popover toolbarview > .top-bar .collapse-spacing banner > revealer > widget,
+#{$w}.ptyxis-window:not(.fullscreen) > dialog-host > widget toolbarview > .top-bar .collapse-spacing banner > revealer > widget {
+  margin: 0;
+  border-radius: 0;
+}
+
 #{$app} .sidebar-pane statuspage,
 #{$app} .overlay-pane statuspage,
 #{$app} scrolledwindow statuspage,
 #{$app} .card statuspage,
 #{$app} frame statuspage,
 #{$app} .frame statuspage,
-#{$app} .sidebar-pane banner > revealer > widget,
-#{$app} .overlay-pane banner > revealer > widget,
-#{$app} toolbarview > .top-bar banner > revealer > widget,
-#{$app} toolbarview > .bottom-bar banner > revealer > widget,
-#{$app} toolbarview toolbarview banner > revealer > widget,
-#{$app} sheet banner > revealer > widget,
-#{$app} popover banner > revealer > widget,
-#{$w}.ptyxis-window > dialog-host > widget banner > revealer > widget,
 #{$app} .sidebar-pane toolbarview toastoverlay,
 #{$app} .overlay-pane toolbarview toastoverlay,
 #{$app} sheet toolbarview toastoverlay,
@@ -626,36 +891,82 @@ $bar-boxes: "actionbar > revealer > box", ".toolbar", "searchbar > revealer > bo
 
 @media (prefers-contrast: more) {
   :root {
+    --border-opacity: 50%;
     --island-border-color: color-mix(in srgb, currentColor 50%, transparent);
     --window-outline-color: color-mix(in srgb, currentColor 50%, transparent);
   }
 
-  #{$app} toolbarview > #{$tv-content},
-  #{$app} toolbarview overlay-split-view > .content-pane > #{$pane-content},
-  #{$app} > widget > box > leaflet > box:not(:last-child),
-  #{$w} > :not(dialog-host):not(.titlebar):not(nothing) {
+  $w-hc: "#{$w}:not(.fullscreen)";
+  $app-hc: "#{$w-hc} > dialog-host > widget";
+
+  #{$app-hc} toolbarview > #{$tv-content},
+  #{$app-hc} toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} toolbarview > .bottom-bar banner > revealer > widget,
+  #{$app-hc} toolbarview overlay-split-view > .content-pane > #{$pane-content},
+  #{$app-hc} toolbarview navigation-split-view > .content-pane > #{$pane-content},
+  #{$app-hc} toolbarview > multi-layout-view > box > widget:first-child,
+  #{$app-hc} > widget > toastoverlay > scrolledwindow,
+  #{$app-hc} > widget > box > leaflet > box:not(:last-child),
+  #{$w-hc} > :not(dialog-host):not(.titlebar):not(nothing),
+  #{$w}.fullscreen > dialog-host > widget overlay-split-view > .overlay-pane {
     outline: 1px solid var(--island-border-color);
     outline-offset: -1px;
   }
 
+  @each $leaf in $leaves {
+    #{$app-hc} .content-pane > #{$leaf},
+    #{$app-hc} .content-pane > navigation-view-page > #{$leaf},
+    #{$app-hc} navigation-view > navigation-view-page > #{$leaf},
+    #{$app-hc} overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > #{$leaf},
+    #{$app-hc} > widget > #{$leaf} {
+      outline: 1px solid var(--island-border-color);
+      outline-offset: -1px;
+    }
+
+    #{$app-hc} .sidebar-pane navigation-view > navigation-view-page > #{$leaf},
+    #{$app-hc} .overlay-pane navigation-view > navigation-view-page > #{$leaf},
+    #{$app-hc} sheet navigation-view > navigation-view-page > #{$leaf},
+    #{$app-hc} popover navigation-view > navigation-view-page > #{$leaf} {
+      outline: none;
+    }
+  }
+
   @each $lb in $legacy-boxes {
-    #{$app} #{$lb} > headerbar ~ #{$legacy-content} {
+    #{$app-hc} #{$lb} > headerbar ~ #{$legacy-content} {
       outline: 1px solid var(--island-border-color);
       outline-offset: -1px;
     }
   }
 
-  #{$app} .sidebar-pane toolbarview > #{$tv-content},
-  #{$app} .overlay-pane toolbarview > #{$tv-content},
-  #{$app} toolbarview toolbarview > #{$tv-content},
-  #{$app} sheet toolbarview > #{$tv-content},
-  #{$app} popover toolbarview > #{$tv-content},
-  #{$w}.ptyxis-window > dialog-host > widget toolbarview > #{$tv-content},
-  #{$w}.workspace > dialog-host > widget > widget > toolbarview > box#{$tv-content} {
+  @each $lf in ("> widget > leaflet", "> widget > toastoverlay > leaflet") {
+    #{$app-hc} #{$lf} > box:last-child > headerbar ~ #{$legacy-content} {
+      outline: none;
+    }
+  }
+
+  #{$app-hc} .sidebar-pane toolbarview > #{$tv-content},
+  #{$app-hc} .overlay-pane toolbarview > #{$tv-content},
+  #{$app-hc} toolbarview toolbarview > #{$tv-content},
+  #{$app-hc} sheet toolbarview > #{$tv-content},
+  #{$app-hc} popover toolbarview > #{$tv-content},
+  #{$w-hc}.ptyxis-window > dialog-host > widget toolbarview > #{$tv-content},
+  #{$w-hc}.workspace > dialog-host > widget > widget > toolbarview > box#{$tv-content},
+  #{$app-hc} .sidebar-pane toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} .sidebar-pane toolbarview > .bottom-bar banner > revealer > widget,
+  #{$app-hc} .overlay-pane toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} .overlay-pane toolbarview > .bottom-bar banner > revealer > widget,
+  #{$app-hc} toolbarview toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} toolbarview toolbarview > .bottom-bar banner > revealer > widget,
+  #{$app-hc} sheet toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} sheet toolbarview > .bottom-bar banner > revealer > widget,
+  #{$app-hc} popover toolbarview > .top-bar banner > revealer > widget,
+  #{$app-hc} popover toolbarview > .bottom-bar banner > revealer > widget,
+  #{$w-hc}.ptyxis-window > dialog-host > widget toolbarview > .top-bar banner > revealer > widget,
+  #{$w-hc}.ptyxis-window > dialog-host > widget toolbarview > .bottom-bar banner > revealer > widget {
     outline: none;
   }
 
-  #{$w}.workspace > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > #{$tv-content} {
+  #{$w-hc}.workspace > dialog-host > widget > widget > toolbarview > box > navigation-view > navigation-view-page > toolbarview > #{$tv-content} {
     outline: 1px solid var(--island-border-color);
     outline-offset: -1px;
   }

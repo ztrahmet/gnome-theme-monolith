@@ -110,7 +110,7 @@
 @mixin emit-chrome() {
   toast { background: #{$toast-bg-color}; }
   tooltip.background { background-color: #{$tooltip-bg-color}; }
-  window.csd { outline-color: #{$window-outline-color}; }
+  window.csd { outline-color: var(--window-outline-color); }
 
   switch:checked > slider,
   switch:checked:hover > slider,
