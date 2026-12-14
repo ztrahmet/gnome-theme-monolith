@@ -41,6 +41,7 @@ $active-toggle-bg-color: rgba(255, 255, 255, .2);
 $active-toggle-fg-color: #ffffff;
 $overview-bg-color: #282828;
 $overview-fg-color: #ffffff;
+$standalone-color-oklab: unquote("max(l, 0.85) a b");
 $border-alpha: .15;
 
 // Neutral ramp
@@ -58,6 +59,7 @@ $dark-5: #000000;
 // Chrome overrides
 $toast-bg-color: #505050;
 $tooltip-bg-color: rgba(0, 0, 0, .8);
+$osd-popover-bg-color: rgba(0, 0, 0, .7);
 $window-outline-color: rgba(255, 255, 255, .10);
 
 // Unified glass shell and chrome (lightened over #2e2e2e/#282828 to balance 0.88/0.92 blur)
@@ -67,10 +69,12 @@ $island-border-color: rgba(255, 255, 255, .07);
 
 // Floating overlay glass (tuned per surface for clarity over app content)
 $popover-glass-bg-color: rgba(54, 54, 54, .78);
+$osd-popover-glass-bg-color: rgba(24, 24, 24, .68);
+$tooltip-glass-bg-color: rgba(28, 28, 28, .78);
 $toast-glass-bg-color: rgba(66, 66, 66, .74);
 $floating-glass-bg-color: rgba(48, 48, 48, .76);
 $floating-glass-backdrop-color: rgba(42, 42, 42, .84);
-$osd-glass-bg-color: rgba(28, 28, 28, .66);
+$osd-box-glass-bg-color: rgba(28, 28, 28, .66);
 
 // GTK 3
 $borders: rgba(255, 255, 255, .15);

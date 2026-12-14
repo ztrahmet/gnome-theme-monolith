@@ -88,17 +88,22 @@
     --active-toggle-fg-color: #{$active-toggle-fg-color};
     --overview-bg-color: #{$overview-bg-color};
     --overview-fg-color: #{$overview-fg-color};
+    --standalone-color-oklab: #{$standalone-color-oklab};
     --border-opacity: #{$border-alpha * 100%};
     --window-outline-color: #{$window-outline-color};
     --window-shell-bg-color: #{$window-shell-bg-color};
     --window-shell-backdrop-color: #{$window-shell-backdrop-color};
     --island-border-color: #{$island-border-color};
     --toast-bg-color: #{$toast-bg-color};
+    --tooltip-bg-color: #{$tooltip-bg-color};
+    --osd-popover-bg-color: #{$osd-popover-bg-color};
     --popover-glass-bg-color: #{$popover-glass-bg-color};
+    --osd-popover-glass-bg-color: #{$osd-popover-glass-bg-color};
+    --tooltip-glass-bg-color: #{$tooltip-glass-bg-color};
     --toast-glass-bg-color: #{$toast-glass-bg-color};
     --floating-glass-bg-color: #{$floating-glass-bg-color};
     --floating-glass-backdrop-color: #{$floating-glass-backdrop-color};
-    --osd-glass-bg-color: #{$osd-glass-bg-color};
+    --osd-box-glass-bg-color: #{$osd-box-glass-bg-color};
 
     --light-1: #{$light-1};
     --light-2: #{$light-2};
@@ -113,19 +118,6 @@
   }
 }
 
-@mixin emit-chrome() {
-  toast { background: var(--toast-bg-color); }
-  tooltip.background { background-color: #{$tooltip-bg-color}; }
-  window.csd { outline-color: var(--window-outline-color); }
-
-  switch:checked > slider,
-  switch:checked:hover > slider,
-  switch:checked:active > slider {
-    background-color: #{$accent-fg-color};
-  }
-}
-
 @mixin emit-gtk4() {
   @include emit-colors();
-  @include emit-chrome();
 }

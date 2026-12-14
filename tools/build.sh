@@ -60,30 +60,21 @@ assemble() {
   cp -r "$vendor/libadwaita/assets" "$dest/gtk-4.0/assets"
 
   # Plain GTK 4 apps: bundle compiled libadwaita base instead of GTK 4's legacy
-  # blue-hardcoded Default theme, then layer Monolith tokens and layout
-  if [ "$v" = "light" ]; then
-    { cat "$css/libadwaita-base.css"
-      printf '\n'
-      cat "$css/gtk4-light.css"
-      printf '\n@media (prefers-color-scheme: dark) {\n'
-      cat "$css/gtk4-dark.css"
-      printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n}\n\n'
-      cat "$css/gtk4-style.css"
-    } > "$dest/gtk-4.0/gtk.css"
-  else
-    { cat "$css/libadwaita-base.css"
-      printf '\n'
-      cat "$css/gtk4-dark.css"
-      printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n\n'
-      cat "$css/gtk4-style.css"
-    } > "$dest/gtk-4.0/gtk.css"
-  fi
+  # blue-hardcoded Default theme, then layer Monolith tokens (with live scheme switching) and layout
+  { cat "$css/libadwaita-base.css"
+    printf '\n'
+    cat "$css/gtk4-$v.css"
+    printf '\n@media (prefers-color-scheme: %s) {\n' "$pair"
+    cat "$css/gtk4-$pair.css"
+    printf '}\n\n'
+    cat "$css/gtk4-style.css"
+  } > "$dest/gtk-4.0/gtk.css"
   chmod 644 "$dest/gtk-4.0/gtk.css"
 
   { cat "$css/libadwaita-base.css"
     printf '\n'
     cat "$css/gtk4-dark.css"
-    printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n\n'
+    printf '\n'
     cat "$css/gtk4-style.css"
   } > "$dest/gtk-4.0/gtk-dark.css"
   chmod 644 "$dest/gtk-4.0/gtk-dark.css"

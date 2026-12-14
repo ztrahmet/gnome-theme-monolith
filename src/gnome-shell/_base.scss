@@ -117,7 +117,8 @@ $accent-menu-active-hover-bg: mix($accent-bg-color, $accent-fg-color, 74%);
   &:active:hover { background-color: $accent-menu-active-hover-bg; }
 }
 
-.toggle-switch:checked {
+.toggle-switch:checked,
+#LookingGlassDebugFlags .lg-debug-flag-button .toggle-switch:checked {
   &:hover {
     background-color: $accent-hover-bg;
     color: #{$accent-fg-color};
@@ -138,6 +139,59 @@ $accent-menu-active-hover-bg: mix($accent-bg-color, $accent-fg-color, 74%);
     background-color: $accent-active-bg;
     color: #{$accent-fg-color};
   }
+}
+
+// On-screen keyboard latched keys use accent background, so foreground must match $accent-fg-color
+.keyboard-key.default-key:latched,
+.emoji-panel .keyboard-key:latched {
+  background-color: #{$accent-bg-color};
+  color: #{$accent-fg-color};
+  border-color: $accent-hover-bg;
+
+  &:hover {
+    background-color: $accent-hover-bg;
+    color: #{$accent-fg-color};
+  }
+
+  &:active {
+    background-color: $accent-active-bg;
+    color: #{$accent-fg-color};
+  }
+}
+
+// Keep monochrome links distinguishable from body text without clipping to white/black
+$shell-link-color: if($is-light, $accent-bg-color, #d4d4d4);
+$shell-link-hover-color: if($is-light, mix($accent-bg-color, $accent-fg-color, 78%), #ffffff);
+$shell-link-active-color: if($is-light, $dark-5, #b8b8b8);
+
+.shell-link {
+  color: $shell-link-color;
+
+  &:hover { color: $shell-link-hover-color; }
+  &:active { color: $shell-link-active-color; }
+}
+
+.url-highlighter {
+  link-color: $shell-link-color;
+}
+
+// Looking Glass is always dark OSD regardless of shell variant
+.lg-dialog .shell-link {
+  color: #d4d4d4;
+
+  &:hover { color: #ffffff; }
+  &:active { color: #b8b8b8; }
+}
+
+// Prevent pointer/a11y overlays from clipping via st-lighten(#e4e4e4, 30%..40%)
+.ripple-pointer-location {
+  background-color: rgba($accent-bg-color, .35);
+  box-shadow: 0 0 2px 2px $accent-hover-bg;
+}
+
+.pie-timer {
+  -pie-border-color: #{$accent-bg-color};
+  -pie-background-color: rgba($accent-bg-color, .35);
 }
 
 @if not $is-light {

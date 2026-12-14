@@ -151,7 +151,7 @@ done
 gtk3_ok=1
 for v in light dark; do
   f="$root/build/css/gtk3-overrides-$v.css"
-  for needle in "@define-color thumbnail_bg_color" "@define-color scrollbar_outline_color" "button.suggested-action:not(.flat)" "color: @accent_fg_color;"; do
+  for needle in "@define-color thumbnail_bg_color" "@define-color scrollbar_outline_color" "button.suggested-action:not(.flat):not(:disabled)" "color: @accent_fg_color;"; do
     if ! grep -q -- "$needle" "$f"; then
       fail "gtk3-overrides-$v.css missing '$needle'"
       gtk3_ok=0
@@ -160,7 +160,7 @@ for v in light dark; do
 done
 [ "$gtk3_ok" -eq 1 ] && ok "GTK 3 overrides neutralize tinted tokens and fix suggested-action contrast"
 
-# GNOME Shell monochrome focus rings and unified OSD tone
+# GNOME Shell monochrome focus rings, OSK latched keys, links, switches, and unified OSD tone
 shell_ok=1
 for v in light dark; do
   f="$root/build/css/shell-$v.css"
@@ -168,10 +168,17 @@ for v in light dark; do
     fail "shell-$v.css contains clipped monochrome focus ring"
     shell_ok=0
   fi
-  if ! grep -q -- '.quick-toggle-has-menu .quick-toggle-menu-button:checked' "$f"; then
-    fail "shell-$v.css missing split quick-toggle contrast override"
-    shell_ok=0
-  fi
+  for needle in \
+    ".quick-toggle-has-menu .quick-toggle-menu-button:checked" \
+    ".keyboard-key.default-key:latched" \
+    ".emoji-panel .keyboard-key:latched" \
+    "#LookingGlassDebugFlags .lg-debug-flag-button .toggle-switch:checked:hover" \
+    ".lg-dialog .shell-link"; do
+    if ! grep -q -- "$needle" "$f"; then
+      fail "shell-$v.css missing '$needle' monochrome override"
+      shell_ok=0
+    fi
+  done
 done
 osd_light="$(sed -n '/\.osd-window {/,/}/p' "$root/build/css/shell-light.css" | sed -n 's/.*background-color: \([^;]*\);.*/\1/p' | head -1)"
 osd_dark="$(sed -n '/\.osd-window {/,/}/p' "$root/build/css/shell-dark.css" | sed -n 's/.*background-color: \([^;]*\);.*/\1/p' | head -1)"
@@ -183,7 +190,7 @@ if ! grep -q 'calendar-today-light\.svg' "$root/build/css/shell-dark.css"; then
   fail "shell-dark.css missing dark calendar-today-light.svg dot override"
   shell_ok=0
 fi
-[ "$shell_ok" -eq 1 ] && ok "GNOME Shell focus rings, split quick toggles, calendar dot, and OSD tone are consistent"
+[ "$shell_ok" -eq 1 ] && ok "GNOME Shell focus rings, OSK keys, links, quick toggles, calendar dot, and OSD tone are consistent"
 
 # Editor style schemes (GtkSourceView 5 + 4)
 schemes="$root/build/schemes"
@@ -247,23 +254,28 @@ else
   style_ok=1
   for v in light dark; do
     f="$root/build/css/gtk4-$v.css"
-    for tok in --window-shell-bg-color --window-shell-backdrop-color --island-border-color --popover-glass-bg-color --toast-glass-bg-color --floating-glass-bg-color --osd-glass-bg-color; do
+    for tok in --standalone-color-oklab --window-shell-bg-color --window-shell-backdrop-color --island-border-color --tooltip-bg-color --osd-popover-bg-color --popover-glass-bg-color --osd-popover-glass-bg-color --tooltip-glass-bg-color --toast-glass-bg-color --floating-glass-bg-color --osd-box-glass-bg-color; do
       if ! grep -q -- "$tok:" "$f"; then
         fail "gtk4-$v.css missing $tok token"
         style_ok=0
       fi
     done
-    if ! grep -q -- "outline-color: var(--window-outline-color);" "$f"; then
-      fail "gtk4-$v.css window.csd outline-color does not use var(--window-outline-color)"
-      style_ok=0
-    fi
   done
-  for needle in "--border-opacity: 50%;" "--monolith-popover-blur:" ".osd-box" ".floating-bar" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
+  for needle in "outline-color: var(--window-outline-color);" "floating-sheet > sheet" "color-mix(in srgb, var(--accent-fg-color) 20%, transparent)" "--border-opacity: 50%;" "--monolith-popover-blur:" ".osd-box" ".floating-bar" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
     if ! grep -q -- "$needle" "$root/build/css/gtk4-style.css"; then
       fail "gtk4-style.css missing '$needle'"
       style_ok=0
     fi
   done
+  if grep -qE 'rgba?\(' "$root/src/gtk-4.0/solid.scss"; then
+    fail "src/gtk-4.0/solid.scss contains hardcoded rgba() instead of tokens"
+    style_ok=0
+  fi
+  if ! grep -q -- '@media (prefers-color-scheme: light)' "$themes/Monolith-dark/gtk-4.0/gtk.css" || \
+     ! grep -q -- '--standalone-color-oklab: min(l, 0.5) a b;' "$themes/Monolith-dark/gtk-4.0/gtk.css"; then
+    fail "Monolith-dark/gtk-4.0/gtk.css missing live light-mode media query or oklab reset"
+    style_ok=0
+  fi
   for t in $EXPECTED_THEMES; do
     for rel in gtk-4.0/gtk.css gtk-4.0/gtk-dark.css; do
       f="$themes/$t/$rel"
@@ -282,7 +294,7 @@ else
       done
     done
     sf="$themes/$t/gtk-4.0/libadwaita-solid.css"
-    for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--popover-glass-bg-color: var(--popover-bg-color)" "--monolith-blur-radius: 0px"; do
+    for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--popover-glass-bg-color: var(--popover-bg-color)" "--osd-popover-glass-bg-color: var(--osd-popover-bg-color)" "--tooltip-glass-bg-color: var(--tooltip-bg-color)" "--osd-box-glass-bg-color: var(--sidebar-bg-color)" "--monolith-blur-radius: 0px"; do
       if ! grep -q -- "$needle" "$sf"; then
         fail "$t/gtk-4.0/libadwaita-solid.css missing '$needle'"
         style_ok=0

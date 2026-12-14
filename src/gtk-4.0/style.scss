@@ -46,8 +46,83 @@ $legacy-content: ":not(headerbar):not(actionbar):not(viewswitcherbar):not(search
 $flush-scopes: ".top-bar", ".bottom-bar", ".sidebar-pane", ".overlay-pane", "leaflet > box:last-child", "toolbarview toolbarview", "paned", "paneldock", "carousel", "scrolledwindow", ".card", "list.boxed-list", "frame", ".frame", "popover", "sheet";
 
 // -----------------------------------------------------------------------------
-// 0. Outer window shell
+// 0. Outer window shell & shared chrome
 // -----------------------------------------------------------------------------
+
+window.csd,
+floating-sheet > sheet {
+  outline-color: var(--window-outline-color);
+}
+
+bottom-sheet > sheet:not(.bottom-bar) > outline,
+dialog.bottom-sheet:not(.narrow) sheet.flush-left:not(.bottom-bar) > outline,
+dialog.bottom-sheet:not(.narrow) sheet.flush-right:not(.bottom-bar) > outline,
+dialog.bottom-sheet:not(.narrow) sheet.flush-left.flush-right:not(.bottom-bar) > outline {
+  box-shadow: inset 1px 0 var(--window-outline-color),
+              inset -1px 0 var(--window-outline-color),
+              inset 0 1px var(--window-outline-color);
+}
+
+bottom-sheet > sheet.flush-left:not(.bottom-bar) > outline {
+  box-shadow: inset -1px 0 var(--window-outline-color),
+              inset 0 1px var(--window-outline-color);
+}
+
+bottom-sheet > sheet.flush-right:not(.bottom-bar) > outline {
+  box-shadow: inset 1px 0 var(--window-outline-color),
+              inset 0 1px var(--window-outline-color);
+}
+
+bottom-sheet > sheet.flush-left.flush-right:not(.bottom-bar) > outline {
+  box-shadow: inset 0 1px var(--window-outline-color);
+}
+
+switch:checked > slider,
+switch:checked:hover > slider,
+switch:checked:active > slider {
+  background-color: var(--accent-fg-color);
+}
+
+// Monotonic monochrome accent states (step toward --accent-fg-color in both variants,
+// avoiding libadwaita's dark RGB(0 0 6 / 20%) active overlay reversing light-mode direction)
+$accent-controls:
+  "button.suggested-action",
+  "menubutton.suggested-action > button",
+  "splitbutton.suggested-action > button",
+  "splitbutton.suggested-action > menubutton > button";
+
+@each $ctl in $accent-controls {
+  #{$ctl}:hover {
+    background-image: image(color-mix(in srgb, var(--accent-fg-color) 10%, transparent));
+  }
+
+  #{$ctl}.keyboard-activating,
+  #{$ctl}:active {
+    background-image: image(color-mix(in srgb, var(--accent-fg-color) 20%, transparent));
+  }
+
+  #{$ctl}:checked {
+    background-image: image(color-mix(in srgb, var(--accent-fg-color) 15%, transparent));
+
+    &:hover {
+      background-image: image(color-mix(in srgb, var(--accent-fg-color) 22%, transparent));
+    }
+
+    &.keyboard-activating,
+    &:active {
+      background-image: image(color-mix(in srgb, var(--accent-fg-color) 28%, transparent));
+    }
+  }
+}
+
+row.button.suggested-action:not(.expander):not(:selected).activatable:active,
+switch:checked:active,
+check:checked:active,
+check:indeterminate:active,
+radio:checked:active,
+radio:indeterminate:active {
+  background-image: image(color-mix(in srgb, var(--accent-fg-color) 20%, transparent));
+}
 
 #{$w} {
   border-radius: var(--window-radius);
@@ -898,12 +973,12 @@ window:not(.solid-csd) popover.magnifier > contents,
 window:not(.solid-csd) popover.magnifier > arrow,
 window:not(.solid-csd) .osd popover > contents,
 window:not(.solid-csd) .osd popover > arrow {
-  background-color: rgba(24, 24, 24, .68);
+  background-color: var(--osd-popover-glass-bg-color);
 }
 
 // Compact tooltips
 tooltip.background {
-  background-color: rgba(28, 28, 28, .78);
+  background-color: var(--tooltip-glass-bg-color);
   backdrop-filter: blur(var(--monolith-tooltip-blur));
 }
 
@@ -916,7 +991,7 @@ toast {
 
 // Zoom / media / OSD controls (Loupe .osd-box, OSD toolbars & buttons, fullscreen popups)
 window:not(.solid-csd) .osd-box {
-  background-color: var(--osd-glass-bg-color);
+  background-color: var(--osd-box-glass-bg-color);
   backdrop-filter: blur(var(--monolith-floating-blur));
 }
 

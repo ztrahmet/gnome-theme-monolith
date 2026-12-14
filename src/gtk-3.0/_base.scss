@@ -73,24 +73,24 @@ switch:checked:active > slider {
 
 // Standalone suggested-action buttons in adw-gtk3 hardcode white text and mix
 // with white, breaking contrast on light monochrome accents in dark mode
-button.suggested-action:not(.flat) {
+button.suggested-action:not(.flat):not(:disabled) {
   color: unquote("@accent_fg_color");
   background-color: unquote("@accent_bg_color");
 }
 
-button.suggested-action:not(.flat):hover {
+button.suggested-action:not(.flat):not(:disabled):hover {
   color: unquote("@accent_fg_color");
   background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.9)");
 }
 
-button.suggested-action:not(.flat):active,
-button.suggested-action:not(.flat):checked {
+button.suggested-action:not(.flat):not(:disabled):active,
+button.suggested-action:not(.flat):not(:disabled):checked {
   color: unquote("@accent_fg_color");
   background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.8)");
 }
 
-button.suggested-action:not(.flat):active:hover,
-button.suggested-action:not(.flat):checked:hover {
+button.suggested-action:not(.flat):not(:disabled):active:hover,
+button.suggested-action:not(.flat):not(:disabled):checked:hover {
   background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.75)");
 }
 

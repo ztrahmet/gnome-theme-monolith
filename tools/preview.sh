@@ -90,7 +90,7 @@ render() {
       <line x1="149" y1="28" x2="163" y2="28"/>
     </g>
 
-    <rect x="6" y="191" width="168" height="32" rx="9" fill="$acc" opacity=".25"/>
+    <rect x="6" y="191" width="168" height="32" rx="9" fill="$sidefg" opacity=".10"/>
     <g fill="$sidefg" opacity=".72">
       <rect x="20" y="66"  width="34" height="9" rx="4.5"/>
       <rect x="20" y="100" width="44" height="9" rx="4.5"/>

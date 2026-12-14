@@ -5,10 +5,12 @@
   --window-shell-bg-color: var(--sidebar-bg-color);
   --window-shell-backdrop-color: var(--sidebar-backdrop-color);
   --popover-glass-bg-color: var(--popover-bg-color);
+  --osd-popover-glass-bg-color: var(--osd-popover-bg-color);
+  --tooltip-glass-bg-color: var(--tooltip-bg-color);
   --toast-glass-bg-color: var(--toast-bg-color);
   --floating-glass-bg-color: var(--sidebar-bg-color);
   --floating-glass-backdrop-color: var(--sidebar-backdrop-color);
-  --osd-glass-bg-color: var(--sidebar-bg-color);
+  --osd-box-glass-bg-color: var(--sidebar-bg-color);
   --monolith-blur-radius: 0px;
   --monolith-popover-blur: 0px;
   --monolith-toast-blur: 0px;
@@ -34,19 +36,4 @@ window:not(.solid-csd) .osd:not(progressbar):not(button):not(menubutton):not(spl
 window:not(.solid-csd) .floating-bar,
 window:not(.solid-csd) page positionlabel {
   backdrop-filter: none;
-}
-
-window:not(.solid-csd) popover.osd > contents,
-window:not(.solid-csd) popover.osd > arrow,
-window:not(.solid-csd) popover.touch-selection > contents,
-window:not(.solid-csd) popover.touch-selection > arrow,
-window:not(.solid-csd) popover.magnifier > contents,
-window:not(.solid-csd) popover.magnifier > arrow,
-window:not(.solid-csd) .osd popover > contents,
-window:not(.solid-csd) .osd popover > arrow {
-  background-color: rgba(0, 0, 0, .7);
-}
-
-tooltip.background {
-  background-color: rgba(0, 0, 0, .8);
 }
