@@ -4,9 +4,9 @@ A monochrome GTK and GNOME Shell theme for GNOME 51 / GTK 4.24+.
 
 Monolith strips Adwaita's blue tint into pure neutral grays and pairs frosted glass chrome and floating controls with crisp, opaque content surfaces on GTK 4.24+.
 
-| | |
+| Monolith | Monolith-dark |
 |---|---|
-| **Monolith**<br>![Monolith](docs/previews/monolith.png) | **Monolith-dark**<br>![Monolith Dark](docs/previews/monolith-dark.png) |
+| ![Monolith](docs/previews/monolith.png) | ![Monolith Dark](docs/previews/monolith-dark.png) |
 
 ## Installation
 
