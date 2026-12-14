@@ -20,6 +20,7 @@ VARIANTS="light dark"
 adw_base() { [ "$1" = "light" ] && echo adw-gtk3 || echo adw-gtk3-dark; }
 
 echo "compiling:"
+sassc -I "$vendor/libadwaita" "$vendor/libadwaita/gtk.scss" "$css/libadwaita-base.css"
 sassc -I "$src" "$src/gtk-4.0/style.scss" "$css/gtk4-style.css"
 sassc -I "$src" "$src/gtk-4.0/solid.scss" "$css/gtk4-style-solid.css"
 
@@ -56,16 +57,33 @@ assemble() {
   cp -r "$vendor/adw-gtk3/$adw/gtk-3.0/assets" "$dest/gtk-3.0/assets"
   install -m644 "$vendor/adw-gtk3/LICENSE" "$dest/LICENSE.adw-gtk3"
 
-  { printf '@import url("resource:///org/gtk/libgtk/theme/Default/Default-%s.css");\n' "$v"
-    cat "$css/gtk4-$v.css"
-    printf '\n'
-    cat "$css/gtk4-style.css"
-  } > "$dest/gtk-4.0/gtk.css"
+  cp -r "$vendor/libadwaita/assets" "$dest/gtk-4.0/assets"
+
+  # Plain GTK 4 apps: bundle compiled libadwaita base instead of GTK 4's legacy
+  # blue-hardcoded Default theme, then layer Monolith tokens and layout
+  if [ "$v" = "light" ]; then
+    { cat "$css/libadwaita-base.css"
+      printf '\n'
+      cat "$css/gtk4-light.css"
+      printf '\n@media (prefers-color-scheme: dark) {\n'
+      cat "$css/gtk4-dark.css"
+      printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n}\n\n'
+      cat "$css/gtk4-style.css"
+    } > "$dest/gtk-4.0/gtk.css"
+  else
+    { cat "$css/libadwaita-base.css"
+      printf '\n'
+      cat "$css/gtk4-dark.css"
+      printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n\n'
+      cat "$css/gtk4-style.css"
+    } > "$dest/gtk-4.0/gtk.css"
+  fi
   chmod 644 "$dest/gtk-4.0/gtk.css"
 
-  { printf '@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");\n'
-    cat "$css/gtk4-dark.css"
+  { cat "$css/libadwaita-base.css"
     printf '\n'
+    cat "$css/gtk4-dark.css"
+    printf '\n:root { --standalone-color-oklab: max(l, 0.85) a b; }\n\n'
     cat "$css/gtk4-style.css"
   } > "$dest/gtk-4.0/gtk-dark.css"
   chmod 644 "$dest/gtk-4.0/gtk-dark.css"
