@@ -7,13 +7,14 @@
 
 @define-color window_bg_color #{$window-bg-color};
 @define-color view_bg_color #{$view-bg-color};
-@define-color headerbar_bg_color #{$gtk3-headerbar-bg-color};
+@define-color headerbar_bg_color #{$headerbar-bg-color};
 @define-color headerbar_backdrop_color #{$headerbar-backdrop-color};
 @define-color headerbar_shade_color #{$headerbar-shade-color};
 @define-color sidebar_bg_color #{$sidebar-bg-color};
 @define-color card_bg_color #{$card-bg-color};
 @define-color dialog_bg_color #{$dialog-bg-color};
 @define-color popover_bg_color #{$popover-bg-color};
+@define-color thumbnail_bg_color #{$thumbnail-bg-color};
 
 @define-color window_fg_color #{$window-fg-color};
 @define-color view_fg_color #{$view-fg-color};
@@ -32,6 +33,7 @@
 @define-color sidebar_backdrop_color #{$sidebar-backdrop-color};
 @define-color headerbar_border_color #{$headerbar-border-color};
 @define-color headerbar_darker_shade_color #{$headerbar-darker-shade-color};
+@define-color scrollbar_outline_color #{$scrollbar-outline-color};
 
 @define-color insensitive_bg_color #{$insensitive-bg-color};
 @define-color insensitive_base_color #{$view-bg-color};
@@ -64,6 +66,53 @@
 @define-color unfocused_borders #{$borders};
 
 switch:checked > slider,
-switch:checked:hover > slider {
+switch:checked:hover > slider,
+switch:checked:active > slider {
   background-color: #{$accent-fg-color};
+}
+
+// Standalone suggested-action buttons in adw-gtk3 hardcode white text and mix
+// with white, breaking contrast on light monochrome accents in dark mode
+button.suggested-action:not(.flat) {
+  color: unquote("@accent_fg_color");
+  background-color: unquote("@accent_bg_color");
+}
+
+button.suggested-action:not(.flat):hover {
+  color: unquote("@accent_fg_color");
+  background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.9)");
+}
+
+button.suggested-action:not(.flat):active,
+button.suggested-action:not(.flat):checked {
+  color: unquote("@accent_fg_color");
+  background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.8)");
+}
+
+button.suggested-action:not(.flat):active:hover,
+button.suggested-action:not(.flat):checked:hover {
+  background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.75)");
+}
+
+button.suggested-action:not(.flat):disabled:active,
+button.suggested-action:not(.flat):disabled:checked {
+  color: unquote("alpha(@accent_fg_color, 0.5)");
+  background-color: unquote("mix(@accent_fg_color, @accent_bg_color, 0.8)");
+}
+
+// Neutralize hardcoded tinted terminal surfaces and fix selection foreground
+.terminal,
+.terminal text {
+  background-color: #{$dark-3};
+}
+
+.terminal:backdrop,
+.terminal text:backdrop {
+  background-color: #{$dark-2};
+}
+
+.terminal selection,
+.terminal text selection {
+  background-color: unquote("@accent_bg_color");
+  color: unquote("@accent_fg_color");
 }
