@@ -57,13 +57,18 @@ capture_variant() {
   mkdir -p "$rundir/config/glib-2.0/settings" \
            "$rundir/config/gtk-4.0" \
            "$rundir/data/gnome-shell/extensions/monolith-preview@local" \
-           "$rundir/data/icons" \
+           "$rundir/data/icons/hicolor/scalable/actions" \
            "$rundir/data/themes" \
            "$rundir/cache"
 
   ln -sfn "$themes/$theme/gtk-4.0/libadwaita.css" "$rundir/config/gtk-4.0/gtk.css"
   ln -sfn "$icons/Monolith" "$rundir/data/icons/Monolith"
   ln -sfn "$themes/$theme" "$rundir/data/themes/$theme"
+  if command -v gresource >/dev/null && [ -x /usr/bin/nautilus ]; then
+    gresource extract /usr/bin/nautilus \
+      /org/gnome/nautilus/icons/scalable/actions/network-computer-symbolic.svg \
+      > "$rundir/data/icons/hicolor/scalable/actions/network-computer-symbolic.svg" 2>/dev/null || true
+  fi
 
   cat > "$rundir/config/glib-2.0/settings/keyfile" <<EOF
 [org/gnome/shell]
@@ -186,18 +191,21 @@ lb = Gtk.ListBox()
 lb.add_css_class("navigation-sidebar")
 lb.set_selection_mode(Gtk.SelectionMode.SINGLE)
 
+icon_theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+net_icon = "network-computer-symbolic" if icon_theme.has_icon("network-computer-symbolic") else "network-server-symbolic"
+
 places = [
     ("user-home-symbolic", "Home", False),
     ("document-open-recent-symbolic", "Recent", False),
     ("starred-symbolic", "Starred", False),
-    ("network-workgroup-symbolic", "Network", False),
+    (net_icon, "Network", False),
     ("user-trash-symbolic", "Trash", False),
     ("folder-download-symbolic", "Downloads", True),
     ("folder-documents-symbolic", "Documents", False),
     ("folder-pictures-symbolic", "Pictures", False),
     ("folder-videos-symbolic", "Videos", False),
     ("folder-music-symbolic", "Music", False),
-    ("drive-harddisk-symbolic", "256 GB Volume", True),
+    ("drive-harddisk-solidstate-symbolic", "256 GB Volume", True),
 ]
 
 sep_rows = set()
@@ -490,8 +498,11 @@ export default class MonolithPreviewExtension extends Extension {
                 sysItem._powerToggle.visible = true;
             }
             for (const c of sysItem.child.get_children()) {
-                c.visible = true;
+                if (c !== sysItem._desktopSpacer)
+                    c.visible = true;
             }
+            if (sysItem._desktopSpacer)
+                sysItem._desktopSpacer.visible = false;
         }
 
         // Top bar indicators: Wi-Fi + Volume + Battery 84%
