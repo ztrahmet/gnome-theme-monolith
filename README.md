@@ -2,7 +2,7 @@
 
 A monochrome GTK and GNOME Shell theme for GNOME 51 / GTK 4.24+.
 
-Monolith strips Adwaita's blue tint to restore neutral Light and Dark grays, and pairs unified blurred glass window chrome with rounded opaque content islands on GTK 4.24+.
+Monolith strips Adwaita's blue tint into pure neutral grays and pairs frosted glass chrome and floating controls with crisp, opaque content surfaces on GTK 4.24+.
 
 | | |
 |---|---|
@@ -14,64 +14,64 @@ Monolith strips Adwaita's blue tint to restore neutral Light and Dark grays, and
 curl -fsSL https://raw.githubusercontent.com/ztrahmet/gnome-theme-monolith/main/install.sh | bash
 ```
 
-This installs the themes, icons, editor schemes, and the `monolith-theme` CLI manager in `~/.local/bin`.
+Installs the Light and Dark themes, monochrome folder icons, editor and terminal schemes, and the `monolith-theme` CLI in `~/.local/bin`.
 
-> **Note**: GNOME Shell theming requires the [User Themes](https://extensions.gnome.org/extension/19/user-themes/) extension.
+> [!NOTE]
+> GNOME Shell theming requires the [User Themes](https://extensions.gnome.org/extension/19/user-themes/) extension.
 
 ## Theme Manager
 
-Manage your installation with `monolith-theme`:
-
 ```bash
 monolith-theme                      # Interactive menu
-monolith-theme --install [Variant]  # Select variant (Monolith or Monolith-dark)
-monolith-theme --status             # Show active theme and configuration
-monolith-theme --transparency       # Enable blurred glass chrome (default)
-monolith-theme --no-transparency    # Disable transparency and blur (opaque chrome)
-monolith-theme --schemes            # Match GtkSourceView editors to the theme
+monolith-theme --install [Variant]  # Install or switch (Monolith / Monolith-dark)
+monolith-theme --status             # Show active theme and settings
+monolith-theme --transparency       # Enable frosted glass (default)
+monolith-theme --no-transparency    # Switch to solid opaque chrome without blur
+monolith-theme --schemes            # Match GtkSourceView editors and Ptyxis
 monolith-theme --flatpak            # Enable Flatpak theming
-monolith-theme --uninstall          # Revert and uninstall
+monolith-theme --uninstall          # Revert and remove everything
 ```
 
 ## Design
 
-- **Neutral Palette**: Removes Adwaita's blue cast across Light and Dark surfaces. Accents use neutral gray, and elements drawn on top of accents (labels, checkmarks, switch knobs) match the window background so accents stay monochrome. Status colors (error, warning, success) remain native.
-- **Unified Glass Chrome and Content Islands**: On GTK 4.24+, application windows share one blurred `0.88`-opacity neutral glass material across the window (`15px` native outer corners), sidebars, and top/bottom headerbars. Main content sits inside as an opaque `10px`-rounded island inset `5px` on its non-bar edges, aligning concentrically with the `15px` window curve and native libadwaita `9px` controls and rows. Maximized and tiled windows drop outer rounding while keeping the island; fullscreen collapses framing edge-to-edge. Transparency is enabled by default and can be turned off with `monolith-theme --no-transparency` for opaque chrome without blur.
-- **Icons**: Ships a `Monolith` icon theme that recolors Adwaita folder icons to monochrome and inherits Adwaita for everything else.
-- **Editor Schemes and Terminal Palette**: Installs complete GtkSourceView 5/4/3 schemes (Text Editor, Builder, gedit, Meld) and a neutral `Monolith.palette` for Ptyxis (GNOME Terminal replacement), replacing untouched Adwaita/GNOME defaults without overriding custom choices. Syntax and ANSI semantic colors stay native. Use `monolith-theme --schemes` or `--no-schemes` to toggle.
+- **Pure Neutral Palette**: Removes Adwaita's blue cast across Light and Dark modes. Accents stay monochrome, with foreground elements matching the window surface. Status colors (error, warning, success) stay native.
+- **Frosted Glass and Content Islands**: On GTK 4.24+, the window shell, sidebars, and top/bottom bars share one frosted glass backdrop. Main content sits inside as an opaque rounded island whose corners follow the window curve, framing barless edges with glass while sitting tight against sidebars and bars. Maximized and tiled windows flatten outer corners; fullscreen goes edge-to-edge.
+- **Frosted Floating Controls**: Popovers, dropdowns, menus, toasts, corner info pills, tooltips, and floating zoom/OSD controls each carry their own tuned frost and blur so they stay legible over app content. Turn all transparency and blur off anytime with `monolith-theme --no-transparency`.
+- **Icons**: Includes a `Monolith` icon theme with monochrome folder icons, inheriting Adwaita for everything else.
+- **Editor and Terminal Schemes**: Ships GtkSourceView 5/4/3 schemes and a Ptyxis palette that match the theme while keeping syntax and ANSI colors native. Only replaces untouched Adwaita/GNOME defaults.
 
 ### Lock Screen (Optional)
 
-The lock screen runs with extensions disabled, so it keeps the default Shell theme. To include it, add `unlock-dialog` to the User Themes extension's session modes:
+The lock screen runs with extensions disabled. To apply Monolith there too, add `unlock-dialog` to User Themes' `session-modes`:
 
 ```jsonc
 // /usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/metadata.json
 "session-modes": ["user", "unlock-dialog"]
 ```
 
-Log out to apply. Updating `gnome-shell-extensions` resets this change.
+Log out to apply. Package updates to `gnome-shell-extensions` reset this edit.
 
-## Building and Local Development
+## Development
 
 ```bash
 make build       # Compile and assemble themes in build/themes/
-make check       # Run QA validation checks
-make dev         # Full local dev setup (build, check, install + monolith-theme)
-make dev-release # Pre-release test (build, package dist/, verify checksum, install archive)
-make install     # Full install from local source
-make dist        # Create release archives in dist/
-make clean       # Remove build and dist artifacts
+make check       # Run QA checks
+make dev         # Build, check, and install locally
+make dev-release # Build, package dist/, verify checksum, install archive
+make install     # Install from local source
+make dist        # Build release archives in dist/
 make preview     # Regenerate docs/previews/ (requires ImageMagick)
+make clean       # Remove build/ and dist/
 ```
 
-For quick iteration from a local checkout without touching GitHub releases, run `tools/dev-setup.sh` directly (see `tools/dev-setup.sh --help` for flags like `--skip-check`, `--archive`, or selecting a variant).
+For faster local iteration, run `tools/dev-setup.sh --help`.
 
-**Requirements**: `sassc`, `make`, `curl`, `tar`, `zip`.
+**Build dependencies**: `sassc`, `make`, `curl`, `tar`, `zip`.
 
-## Documentation
+## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Source layout and build pipeline.
-- [docs/PALETTE.md](docs/PALETTE.md): Color tokens and design rules.
+- [docs/PALETTE.md](docs/PALETTE.md): Color tokens and invariants.
 
 ## License and Credits
 

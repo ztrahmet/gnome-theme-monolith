@@ -15,7 +15,22 @@ tok() { sed -n "s/.*--$2: \([^;]*\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
 
 shelltok() {
   sed -n "/^$2/,/}/p" "$css/shell-$1.css" | sed -n "s/.*$3: \([^;}]*\).*/\1/p" \
-    | head -1 | tr -d ' '
+    | head -1 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+}
+
+# Resolve GNOME Shell st-mix(#rrggbb, #rrggbb, N%) to a hex color for SVG
+resolve_st_mix() {
+  local expr="$1"
+  if [[ "$expr" =~ ^st-mix\(#([0-9a-fA-F]{6}),[[:space:]]*#([0-9a-fA-F]{6}),[[:space:]]*([0-9.]+)%\)$ ]]; then
+    awk -v a="${BASH_REMATCH[1]}" -v b="${BASH_REMATCH[2]}" -v p="${BASH_REMATCH[3]}" 'BEGIN {
+      f = p / 100.0
+      ar = strtonum("0x" substr(a, 1, 2)); ag = strtonum("0x" substr(a, 3, 2)); ab = strtonum("0x" substr(a, 5, 2))
+      br = strtonum("0x" substr(b, 1, 2)); bg = strtonum("0x" substr(b, 3, 2)); bb = strtonum("0x" substr(b, 5, 2))
+      printf "#%02x%02x%02x", int(ar * f + br * (1 - f) + 0.5), int(ag * f + bg * (1 - f) + 0.5), int(ab * f + bb * (1 - f) + 0.5)
+    }'
+  else
+    printf '%s' "$expr"
+  fi
 }
 
 # Inline SVG icon with prefixed ids to avoid collisions
@@ -32,24 +47,22 @@ inline() {
 
 render() {
   local v="$1" title="$2" name="$3" svg="$out/$3.svg"
-  local win fg side sidefg view acc accfg bop edge shell iborder
+  local win fg side sidefg view acc accfg shell woutline
   local spanel stoggle sfg
 
   win="$(tok "$v" window-bg-color)";    fg="$(tok "$v" window-fg-color)"
   side="$(tok "$v" sidebar-bg-color)";  sidefg="$(tok "$v" sidebar-fg-color)"
   view="$(tok "$v" view-bg-color)"
   acc="$(tok "$v" accent-bg-color)";    accfg="$(tok "$v" accent-fg-color)"
-  bop="$(tok "$v" border-opacity)"
   shell="$(tok "$v" window-shell-bg-color)"
-  iborder="$(tok "$v" island-border-color)"
-  spanel="$(shelltok "$v" '\.popup-menu' background-color)"
-  stoggle="$(shelltok "$v" '\.quick-toggle' background-color)"
-  sfg="$(shelltok "$v" '\.quick-toggle' color)"
+  woutline="$(tok "$v" window-outline-color)"
+  spanel="$(shelltok "$v" '\.popup-menu-content' background-color)"
+  stoggle="$(resolve_st_mix "$(shelltok "$v" '\.icon-button,' background-color)")"
+  sfg="$(shelltok "$v" '\.popup-menu ' color)"
 
-  for c in win fg side sidefg view acc accfg bop shell iborder spanel stoggle sfg; do
+  for c in win fg side sidefg view acc accfg shell woutline spanel stoggle sfg; do
     [ -n "${!c}" ] || { echo "error: $v: could not read $c" >&2; exit 1; }
   done
-  edge="0.${bop%\%}"
 
   {
   cat <<EOF
@@ -121,9 +134,11 @@ EOF
   done
 
   cat <<EOF
+    <rect x="1.5" y="1.5" width="697" height="467" rx="13.5" fill="none"
+          stroke="$woutline"/>
   </g>
   <rect x=".5" y=".5" width="699" height="469" rx="15" fill="none"
-        stroke="$fg" stroke-opacity="$edge"/>
+        stroke="#000000" stroke-opacity=".08"/>
 
   <rect x="730" y="18" width="310" height="334" rx="22" fill="$spanel"
         stroke="$sfg" stroke-opacity=".12"/>
