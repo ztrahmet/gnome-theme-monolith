@@ -1,190 +1,650 @@
 #!/usr/bin/env bash
-# Render deterministic theme previews from compiled palette and icons
+# Capture live theme previews in headless GNOME Shell 51 + GTK 4.24 using local build/
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-css="$root/build/css"
-icons="$root/src/icons/scalable"
+themes="$root/build/themes"
+icons="$root/build/icons"
 out="$root/docs/previews"
 
-command -v magick >/dev/null || { echo "error: ImageMagick (magick) not found" >&2; exit 1; }
-[ -d "$css" ] || { echo "error: build/css missing, run tools/build.sh" >&2; exit 1; }
+for cmd in gnome-shell dbus-run-session python3 magick; do
+  command -v "$cmd" >/dev/null || { echo "error: $cmd not found" >&2; exit 1; }
+done
+[ -d "$themes/Monolith" ] && [ -d "$themes/Monolith-dark" ] \
+  || { echo "error: build/themes missing, run tools/build.sh" >&2; exit 1; }
 mkdir -p "$out"
 
-tok() { sed -n "s/.*--$2: \([^;]*\);.*/\1/p" "$css/gtk4-$1.css" | head -1; }
+WIDTH=1060
+HEIGHT=552
 
-shelltok() {
-  sed -n "/^$2/,/}/p" "$css/shell-$1.css" | sed -n "s/.*$3: \([^;}]*\).*/\1/p" \
-    | head -1 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
-}
-
-# Resolve GNOME Shell st-mix(#rrggbb, #rrggbb, N%) to a hex color for SVG
-resolve_st_mix() {
-  local expr="$1"
-  if [[ "$expr" =~ ^st-mix\(#([0-9a-fA-F]{6}),[[:space:]]*#([0-9a-fA-F]{6}),[[:space:]]*([0-9.]+)%\)$ ]]; then
-    awk -v a="${BASH_REMATCH[1]}" -v b="${BASH_REMATCH[2]}" -v p="${BASH_REMATCH[3]}" 'BEGIN {
-      f = p / 100.0
-      ar = strtonum("0x" substr(a, 1, 2)); ag = strtonum("0x" substr(a, 3, 2)); ab = strtonum("0x" substr(a, 5, 2))
-      br = strtonum("0x" substr(b, 1, 2)); bg = strtonum("0x" substr(b, 3, 2)); bb = strtonum("0x" substr(b, 5, 2))
-      printf "#%02x%02x%02x", int(ar * f + br * (1 - f) + 0.5), int(ag * f + bg * (1 - f) + 0.5), int(ab * f + bb * (1 - f) + 0.5)
-    }'
-  else
-    printf '%s' "$expr"
+# Prepare wallpaper PNG (uses MONOLITH_PREVIEW_WALLPAPER, tools/preview-wallpaper.png, or SVG fallback)
+make_wallpaper() {
+  local dest="$1"
+  local src="${MONOLITH_PREVIEW_WALLPAPER:-$root/tools/preview-wallpaper.png}"
+  if [ -f "$src" ]; then
+    magick "$src" -resize "${WIDTH}x${HEIGHT}^" -gravity center -extent "${WIDTH}x${HEIGHT}" -strip "$dest"
+    return
   fi
-}
-
-# Inline SVG icon with prefixed ids to avoid collisions
-inline() {
-  local f="$1" p="$2" x="$3" y="$4" sz="$5" sc
-  sc=$(awk -v s="$sz" 'BEGIN{printf "%.6f", s/128}')
-  printf '<g transform="translate(%s,%s) scale(%s)">' "$x" "$y" "$sc"
-  sed -e '/<?xml/d' -e 's|<svg[^>]*>||' -e 's|</svg>||' \
-      -e "s|id=\"\([a-zA-Z0-9]*\)\"|id=\"$p\1\"|g" \
-      -e "s|url(#\([a-zA-Z0-9]*\))|url(#$p\1)|g" \
-      -e "s|xlink:href=\"#\([a-zA-Z0-9]*\)\"|xlink:href=\"#$p\1\"|g" "$f"
-  printf '</g>'
-}
-
-render() {
-  local v="$1" title="$2" name="$3" svg="$out/$3.svg"
-  local win fg side sidefg view acc accfg shell woutline
-  local spanel stoggle sfg
-
-  win="$(tok "$v" window-bg-color)";    fg="$(tok "$v" window-fg-color)"
-  side="$(tok "$v" sidebar-bg-color)";  sidefg="$(tok "$v" sidebar-fg-color)"
-  view="$(tok "$v" view-bg-color)"
-  acc="$(tok "$v" accent-bg-color)";    accfg="$(tok "$v" accent-fg-color)"
-  shell="$(tok "$v" window-shell-bg-color)"
-  woutline="$(tok "$v" window-outline-color)"
-  spanel="$(shelltok "$v" '\.popup-menu-content' background-color)"
-  stoggle="$(resolve_st_mix "$(shelltok "$v" '\.icon-button,' background-color)")"
-  sfg="$(shelltok "$v" '\.popup-menu ' color)"
-
-  for c in win fg side sidefg view acc accfg shell woutline spanel stoggle sfg; do
-    [ -n "${!c}" ] || { echo "error: $v: could not read $c" >&2; exit 1; }
-  done
-
-  {
-  cat <<EOF
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     width="1060" height="470" viewBox="0 0 1060 470">
-  <defs>
-    <clipPath id="win"><rect width="700" height="470" rx="15"/></clipPath>
-    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="$fg" stop-opacity=".14"/>
-      <stop offset="50%" stop-color="$fg" stop-opacity=".06"/>
-      <stop offset="100%" stop-color="$fg" stop-opacity=".18"/>
-    </linearGradient>
-  </defs>
-  <g clip-path="url(#win)">
-    <rect width="700" height="470" fill="url(#backdrop)"/>
-    <rect width="700" height="470" fill="$shell"/>
-    <rect x="180" y="46" width="515" height="419" rx="10" fill="$view"/>
-
-    <circle cx="22" cy="24" r="5" fill="none" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <line x1="26" y1="28" x2="29" y2="31" stroke="$sidefg" stroke-width="1.6" opacity=".8"/>
-    <rect x="71" y="20" width="38" height="9" rx="4.5" fill="$sidefg" opacity=".8"/>
-    <g stroke="$sidefg" stroke-width="1.6" opacity=".8">
-      <line x1="149" y1="20" x2="163" y2="20"/>
-      <line x1="149" y1="24" x2="163" y2="24"/>
-      <line x1="149" y1="28" x2="163" y2="28"/>
-    </g>
-
-    <rect x="6" y="191" width="168" height="32" rx="9" fill="$sidefg" opacity=".10"/>
-    <g fill="$sidefg" opacity=".72">
-      <rect x="20" y="66"  width="34" height="9" rx="4.5"/>
-      <rect x="20" y="100" width="44" height="9" rx="4.5"/>
-      <rect x="20" y="134" width="48" height="9" rx="4.5"/>
-      <rect x="20" y="168" width="32" height="9" rx="4.5"/>
-      <rect x="20" y="237" width="66" height="9" rx="4.5"/>
-      <rect x="20" y="271" width="70" height="9" rx="4.5"/>
-      <rect x="20" y="305" width="50" height="9" rx="4.5"/>
-      <rect x="20" y="339" width="38" height="9" rx="4.5"/>
-      <rect x="20" y="382" width="82" height="9" rx="4.5"/>
-    </g>
-    <rect x="20" y="203" width="52" height="9" rx="4.5" fill="$sidefg"/>
-    <line x1="12" y1="188" x2="168" y2="188" stroke="$sidefg" stroke-opacity=".14"/>
-    <line x1="12" y1="368" x2="168" y2="368" stroke="$sidefg" stroke-opacity=".14"/>
-
-    <g stroke="$sidefg" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8">
-      <polyline points="204,20 198,25 204,30"/>
-      <polyline points="226,20 232,25 226,30"/>
-    </g>
-    <rect x="254" y="9" width="302" height="32" rx="9" fill="$sidefg" opacity=".10"/>
-    <rect x="274" y="21" width="34" height="9" rx="4.5" fill="$sidefg" opacity=".5"/>
-    <rect x="316" y="21" width="4"  height="9" rx="2"   fill="$sidefg" opacity=".3"/>
-    <rect x="328" y="21" width="48" height="9" rx="4.5" fill="$sidefg" opacity=".9"/>
-    <g fill="$sidefg" opacity=".55">
-      <circle cx="538" cy="19" r="1.6"/><circle cx="538" cy="25" r="1.6"/><circle cx="538" cy="31" r="1.6"/>
-    </g>
-    <rect x="572" y="11" width="28" height="28" rx="9" fill="$sidefg" opacity=".14"/>
-    <rect x="606" y="11" width="28" height="28" rx="9" fill="$sidefg" opacity=".14"/>
-    <circle cx="677" cy="23" r="12" fill="$sidefg" opacity=".14"/>
-    <g stroke="$sidefg" stroke-width="1.7" stroke-linecap="round" opacity=".8">
-      <line x1="673" y1="19" x2="681" y2="27"/><line x1="681" y1="19" x2="673" y2="27"/>
-    </g>
+  local svg="${dest%.png}.svg"
+  cat > "$svg" <<EOF
+<svg xmlns="http://www.w3.org/2000/svg" width="$WIDTH" height="$HEIGHT" viewBox="0 0 $WIDTH $HEIGHT">
+  <rect width="$WIDTH" height="$HEIGHT" fill="#eae2d6"/>
+  <path d="M-20,-20 L290,-20 L210,310 L-20,250 Z" fill="#c83724"/>
+  <path d="M180,-20 L480,-20 L380,320 L120,240 Z" fill="#18498c"/>
+  <path d="M420,-20 L740,-20 L650,270 L360,290 Z" fill="#8b4d2e"/>
+  <path d="M-20,230 L260,280 L220,580 L-20,580 Z" fill="#3a2318"/>
+  <path d="M620,160 L1080,80 L1080,420 L680,460 Z" fill="#121316"/>
+  <path d="M580,340 L1080,260 L1080,580 L520,580 Z" fill="#c83724"/>
+  <path d="M680,410 L1080,340 L1080,580 L640,580 Z" fill="#6f3a20"/>
+</svg>
 EOF
-
-  xs=(228 342 456 570); widths=(46 62 50 36)
-  files=(places/folder places/folder-documents places/folder-pictures places/folder-music)
-  for i in 0 1 2 3; do
-    inline "$icons/${files[$i]}.svg" "g${i}_" "${xs[$i]}" 106 72
-    printf '<rect x="%s" y="198" width="%s" height="9" rx="4.5" fill="%s" opacity=".7"/>' \
-           "$(( ${xs[$i]} + 36 - ${widths[$i]} / 2 ))" "${widths[$i]}" "$fg"
-  done
-
-  cat <<EOF
-    <rect x="1.5" y="1.5" width="697" height="467" rx="13.5" fill="none"
-          stroke="$woutline"/>
-  </g>
-  <rect x=".5" y=".5" width="699" height="469" rx="15" fill="none"
-        stroke="#000000" stroke-opacity=".08"/>
-
-  <rect x="730" y="18" width="310" height="334" rx="22" fill="$spanel"
-        stroke="$sfg" stroke-opacity=".12"/>
-
-  <rect x="750" y="42" width="82" height="32" rx="16" fill="$stoggle"/>
-  <rect x="763" y="52" width="9" height="12" rx="2" fill="$sfg" opacity=".8"/>
-  <rect x="780" y="54" width="26" height="9" rx="4.5" fill="$sfg" opacity=".8"/>
-  <g fill="$stoggle">
-    <circle cx="888" cy="58" r="16"/><circle cx="926" cy="58" r="16"/>
-    <circle cx="964" cy="58" r="16"/><circle cx="1002" cy="58" r="16"/>
-  </g>
-  <g fill="$sfg" opacity=".8">
-    <circle cx="888" cy="58" r="6"/><circle cx="926" cy="58" r="6"/>
-    <circle cx="964" cy="58" r="6"/><circle cx="1002" cy="58" r="6"/>
-  </g>
-
-  <circle cx="760" cy="103" r="7" fill="$sfg" opacity=".8"/>
-  <rect x="782" y="99" width="238" height="9" rx="4.5" fill="$sfg" opacity=".22"/>
-  <rect x="782" y="99" width="112" height="9" rx="4.5" fill="$acc"/>
-  <circle cx="894" cy="103.5" r="10" fill="$acc"/>
-  <circle cx="760" cy="140" r="7" fill="$sfg" opacity=".8"/>
-  <rect x="782" y="136" width="238" height="9" rx="4.5" fill="$sfg" opacity=".22"/>
-  <rect x="782" y="136" width="86" height="9" rx="4.5" fill="$acc"/>
-  <circle cx="868" cy="140.5" r="10" fill="$acc"/>
-
-EOF
-
-  tiles=("750 176 1 26" "891 176 0 50" "750 232 0 58" "891 232 0 52"
-         "750 288 1 48" "891 288 0 62")
-  for tile in "${tiles[@]}"; do
-    set -- $tile; tx="$1"; ty="$2"; on="$3"; lw="$4"
-    if [ "$on" = 1 ]; then bg="$acc"; ink="$accfg"; op="1"; else bg="$stoggle"; ink="$sfg"; op=".8"; fi
-    printf '<rect x="%s" y="%s" width="129" height="44" rx="22" fill="%s"/>' "$tx" "$ty" "$bg"
-    printf '<circle cx="%s" cy="%s" r="8" fill="%s" opacity="%s"/>' \
-           "$((tx + 24))" "$((ty + 22))" "$ink" "$op"
-    printf '<rect x="%s" y="%s" width="%s" height="9" rx="4.5" fill="%s" opacity="%s"/>' \
-           "$((tx + 42))" "$((ty + 18))" "$lw" "$ink" "$op"
-  done
-  printf '</svg>\n'
-  } > "$svg"
-
-  magick -background none "$svg" -strip "$out/$name.png"
+  magick "$svg" -strip "$dest"
   rm -f "$svg"
-  printf '  %-26s %s\n' "$name.png" "$(du -h "$out/$name.png" | cut -f1)"
 }
 
-echo "rendering previews:"
-render light "Monolith"      monolith
-render dark  "Monolith Dark" monolith-dark
+capture_variant() {
+  local variant="$1" theme="$2" out_name="$3"
+  local rundir scheme raw_png wp_png ext_dir app_py
+  rundir="$(mktemp -d /tmp/monolith-preview-XXXXXX)"
+  chmod 700 "$rundir"
+  trap 'rm -rf "$rundir"' RETURN
+
+  [ "$variant" = "light" ] && scheme="default" || scheme="prefer-dark"
+  raw_png="$rundir/raw.png"
+  wp_png="$rundir/wallpaper.png"
+  make_wallpaper "$wp_png"
+
+  mkdir -p "$rundir/config/glib-2.0/settings" \
+           "$rundir/config/gtk-4.0" \
+           "$rundir/data/gnome-shell/extensions/monolith-preview@local" \
+           "$rundir/data/icons" \
+           "$rundir/data/themes" \
+           "$rundir/cache"
+
+  ln -sfn "$themes/$theme/gtk-4.0/libadwaita.css" "$rundir/config/gtk-4.0/gtk.css"
+  ln -sfn "$icons/Monolith" "$rundir/data/icons/Monolith"
+  ln -sfn "$themes/$theme" "$rundir/data/themes/$theme"
+
+  cat > "$rundir/config/glib-2.0/settings/keyfile" <<EOF
+[org/gnome/shell]
+disable-extension-version-validation=true
+enabled-extensions=['monolith-preview@local']
+welcome-dialog-last-shown-version='99.0'
+
+[org/gnome/desktop/notifications]
+show-banners=false
+
+[org/gnome/desktop/interface]
+color-scheme='$scheme'
+gtk-theme='$theme'
+icon-theme='Monolith'
+show-battery-percentage=true
+enable-animations=false
+
+[org/gnome/desktop/wm/preferences]
+button-layout=':minimize,maximize,close'
+EOF
+
+  # Sample GTK 4.24 + libadwaita 1.10 Files window styled by local build/
+  app_py="$rundir/sample_files.py"
+  cat > "$app_py" <<'PYEOF'
+import sys, gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, Gdk, Adw, GLib
+
+variant = sys.argv[1]
+Adw.init()
+sm = Adw.StyleManager.get_default()
+sm.set_color_scheme(
+    Adw.ColorScheme.FORCE_LIGHT if variant == "light" else Adw.ColorScheme.FORCE_DARK
+)
+
+settings = Gtk.Settings.get_default()
+settings.set_property("gtk-icon-theme-name", "Monolith")
+settings.set_property("gtk-decoration-layout", ":minimize,maximize,close")
+
+# Minimal app-local layout CSS matching Nautilus's own pathbar, grid tiles, and floating bar
+prov = Gtk.CssProvider()
+prov.load_from_string("""
+  .nautilus-pathbar {
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+    border-radius: 8px;
+    padding: 0;
+    min-height: 32px;
+  }
+  .nautilus-sidebar-sep {
+    margin: 4px 10px;
+  }
+  .nautilus-pathbar > button,
+  .nautilus-pathbar > menubutton > button {
+    min-height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: 8px;
+  }
+  .nautilus-pathbar > menubutton > button {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    background-color: color-mix(in srgb, currentColor 11%, transparent);
+  }
+  .nautilus-grid flowboxchild {
+    border-radius: 10px;
+    padding: 8px 6px;
+    margin: 4px;
+  }
+  .nautilus-grid flowboxchild:selected {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+  }
+  .floating-bar {
+    padding: 5px 12px;
+    margin: 4px;
+    font-size: 0.9em;
+  }
+  .sample-popover-row {
+    padding: 5px 8px;
+    border-radius: 7px;
+  }
+  .sample-popover-row.hovered {
+    background-color: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .sample-popover-row.dimmed {
+    opacity: 0.42;
+  }
+  .sample-shortcut {
+    opacity: 0.50;
+    font-size: 0.9em;
+  }
+""")
+Gtk.StyleContext.add_provider_for_display(
+    Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+)
+
+loop = GLib.MainLoop()
+win = Adw.Window(default_width=708, default_height=488)
+win.set_title("Documents")
+
+split = Adw.NavigationSplitView()
+split.set_min_sidebar_width(176)
+split.set_max_sidebar_width(176)
+
+# --- Sidebar ---
+sb_tv = Adw.ToolbarView()
+sb_hb = Adw.HeaderBar()
+sb_hb.set_show_end_title_buttons(False)
+sb_hb.set_show_start_title_buttons(False)
+btn_search = Gtk.Button.new_from_icon_name("system-search-symbolic")
+btn_menu = Gtk.Button.new_from_icon_name("open-menu-symbolic")
+sb_hb.pack_start(btn_search)
+sb_hb.set_title_widget(Adw.WindowTitle.new("Files", ""))
+sb_hb.pack_end(btn_menu)
+sb_tv.add_top_bar(sb_hb)
+
+lb = Gtk.ListBox()
+lb.add_css_class("navigation-sidebar")
+lb.set_selection_mode(Gtk.SelectionMode.SINGLE)
+
+places = [
+    ("user-home-symbolic", "Home", False),
+    ("document-open-recent-symbolic", "Recent", False),
+    ("starred-symbolic", "Starred", False),
+    ("network-workgroup-symbolic", "Network", False),
+    ("user-trash-symbolic", "Trash", False),
+    ("folder-download-symbolic", "Downloads", True),
+    ("folder-documents-symbolic", "Documents", False),
+    ("folder-pictures-symbolic", "Pictures", False),
+    ("folder-videos-symbolic", "Videos", False),
+    ("folder-music-symbolic", "Music", False),
+    ("drive-harddisk-symbolic", "256 GB Volume", True),
+]
+
+sep_rows = set()
+sel_sb_row = None
+for icon_name, label_text, sep_before in places:
+    row = Gtk.ListBoxRow()
+    hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+    hbox.set_margin_start(6)
+    hbox.set_margin_end(6)
+    img = Gtk.Image.new_from_icon_name(icon_name)
+    img.set_pixel_size(16)
+    lbl = Gtk.Label(label=label_text, xalign=0)
+    hbox.append(img)
+    hbox.append(lbl)
+    row.set_child(hbox)
+    lb.append(row)
+    if sep_before:
+        sep_rows.add(row)
+    if label_text == "Documents":
+        sel_sb_row = row
+
+def header_fn(row, _before):
+    if row in sep_rows:
+        s = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        s.add_css_class("nautilus-sidebar-sep")
+        row.set_header(s)
+
+lb.set_header_func(header_fn)
+lb.select_row(sel_sb_row)
+sb_sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.EXTERNAL)
+sb_sc.set_child(lb)
+sb_tv.set_content(sb_sc)
+
+# --- Content pane ---
+ct_tv = Adw.ToolbarView()
+ct_hb = Adw.HeaderBar()
+ct_hb.set_show_start_title_buttons(False)
+ct_hb.set_show_end_title_buttons(True)
+
+btn_back = Gtk.Button.new_from_icon_name("go-previous-symbolic")
+btn_fwd = Gtk.Button.new_from_icon_name("go-next-symbolic")
+btn_fwd.set_sensitive(False)
+ct_hb.pack_start(btn_back)
+ct_hb.pack_start(btn_fwd)
+
+# Nautilus-style path bar with trailing MenuButton opening a real frosted Popover
+pathbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+pathbar.add_css_class("nautilus-pathbar")
+pathbar.set_size_request(282, -1)
+pathbar.set_hexpand(True)
+
+pb_btn = Gtk.Button()
+pb_btn.add_css_class("flat")
+pb_btn.set_hexpand(True)
+pb_inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+pb_inner.set_margin_start(4)
+pb_icon = Gtk.Image.new_from_icon_name("folder-documents-symbolic")
+pb_icon.set_pixel_size(16)
+pb_lbl = Gtk.Label(label="Documents")
+pb_inner.append(pb_icon)
+pb_inner.append(pb_lbl)
+pb_btn.set_child(pb_inner)
+
+mb_ctx = Gtk.MenuButton()
+mb_ctx.set_icon_name("view-more-symbolic")
+mb_ctx.add_css_class("flat")
+
+# Real GtkPopover styled with Monolith's frosted popover glass & blur
+pop = Gtk.Popover()
+pop.set_has_arrow(True)
+pop.set_autohide(False)
+pbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+pbox.set_size_request(162, -1)
+
+menu_items = [
+    ("New Folder...", "Shift+Ctrl+N", False, True, False),
+    ("New Document", None, True, False, True),
+    ("Open With...", None, False, False, False),
+    ("Open in Console", None, False, False, False),
+    None,
+    ("Reload", "F5", False, False, False),
+    ("Add to Bookmarks", None, False, False, False),
+    ("Copy Location", None, False, False, False),
+    None,
+    ("Paste", None, False, True, False),
+    ("Select All", None, False, False, False),
+    None,
+    ("Properties", "Alt+Return", False, False, False),
+]
+for item in menu_items:
+    if item is None:
+        s = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        s.set_margin_top(3)
+        s.set_margin_bottom(3)
+        pbox.append(s)
+        continue
+    txt, accel, hovered, dimmed, has_sub = item
+    rbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    rbox.add_css_class("sample-popover-row")
+    if hovered:
+        rbox.add_css_class("hovered")
+    if dimmed:
+        rbox.add_css_class("dimmed")
+    l = Gtk.Label(label=txt, xalign=0)
+    l.set_hexpand(True)
+    rbox.append(l)
+    if accel:
+        al = Gtk.Label(label=accel, xalign=1)
+        al.add_css_class("sample-shortcut")
+        rbox.append(al)
+    elif has_sub:
+        ar = Gtk.Image.new_from_icon_name("go-next-symbolic")
+        ar.set_pixel_size(14)
+        ar.set_opacity(0.7)
+        rbox.append(ar)
+    pbox.append(rbox)
+
+pop.set_child(pbox)
+mb_ctx.set_popover(pop)
+
+pathbar.append(pb_btn)
+pathbar.append(mb_ctx)
+ct_hb.set_title_widget(pathbar)
+
+btn_view = Gtk.Button.new_from_icon_name("view-list-symbolic")
+btn_opts = Gtk.Button.new_from_icon_name("pan-down-symbolic")
+ct_hb.pack_end(btn_opts)
+ct_hb.pack_end(btn_view)
+ct_tv.add_top_bar(ct_hb)
+
+# Content island: real monochrome folder icons + frosted .floating-bar overlay
+overlay = Gtk.Overlay()
+sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.NEVER)
+sc.add_css_class("view")
+
+flow = Gtk.FlowBox()
+flow.add_css_class("nautilus-grid")
+flow.set_max_children_per_line(3)
+flow.set_min_children_per_line(3)
+flow.set_homogeneous(True)
+flow.set_selection_mode(Gtk.SelectionMode.SINGLE)
+flow.set_valign(Gtk.Align.START)
+flow.set_margin_top(14)
+flow.set_margin_bottom(14)
+flow.set_margin_start(8)
+flow.set_margin_end(166)
+flow.set_column_spacing(6)
+flow.set_row_spacing(12)
+
+folders = [
+    ("folder", "Archive"),
+    ("folder-documents", "Projects"),
+    ("folder-music", "Audio"),
+    ("folder", "Design"),
+    ("folder", "Notes"),
+    ("folder-templates", "Templates"),
+    ("folder", "Assets"),
+    ("folder", "Drafts"),
+    ("folder", "Scripts"),
+]
+
+sel_tile = None
+for icon_name, label_text in folders:
+    vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    vbox.set_halign(Gtk.Align.CENTER)
+    img = Gtk.Image.new_from_icon_name(icon_name)
+    img.set_pixel_size(56)
+    lbl = Gtk.Label(label=label_text)
+    vbox.append(img)
+    vbox.append(lbl)
+    child = Gtk.FlowBoxChild()
+    child.set_child(vbox)
+    flow.append(child)
+    if label_text == "Projects":
+        sel_tile = child
+
+flow.select_child(sel_tile)
+sc.set_child(flow)
+overlay.set_child(sc)
+
+fbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+fbar.add_css_class("floating-bar")
+fbar.set_halign(Gtk.Align.END)
+fbar.set_valign(Gtk.Align.END)
+fbar.append(Gtk.Label(label='"Projects" selected (containing 14 items)'))
+overlay.add_overlay(fbar)
+
+ct_tv.set_content(overlay)
+
+split.set_sidebar(Adw.NavigationPage.new(sb_tv, "Files"))
+split.set_content(Adw.NavigationPage.new(ct_tv, "Documents"))
+win.set_content(split)
+win.present()
+
+GLib.timeout_add(450, lambda: (mb_ctx.popup(), False)[1])
+GLib.timeout_add(12000, lambda: (loop.quit(), False)[1])
+loop.run()
+PYEOF
+
+  # Isolated GNOME Shell 51 preview extension
+  ext_dir="$rundir/data/gnome-shell/extensions/monolith-preview@local"
+  cat > "$ext_dir/metadata.json" <<'META'
+{
+  "uuid": "monolith-preview@local",
+  "name": "Monolith Preview Capture",
+  "description": "Headless preview capture harness",
+  "shell-version": ["51"]
+}
+META
+
+  cat > "$ext_dir/extension.js" <<EXTJS
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Clutter from 'gi://Clutter';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+const VARIANT = '$variant';
+const THEME = '$theme';
+const THEME_CSS = '$themes/$theme/gnome-shell/gnome-shell.css';
+const WP_PNG = '$wp_png';
+const APP_PY = '$app_py';
+const RAW_PNG = '$raw_png';
+const RUNDIR = '$rundir';
+const WIDTH = $WIDTH;
+const HEIGHT = $HEIGHT;
+
+function sleep(ms) {
+    return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        resolve();
+        return GLib.SOURCE_REMOVE;
+    }));
+}
+
+async function grab(path) {
+    const file = Gio.File.new_for_path(path);
+    const stream = file.replace(null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    const shooter = new Shell.Screenshot();
+    await new Promise((resolve, reject) => {
+        shooter.screenshot(false, stream, (src, res) => {
+            try {
+                src.screenshot_finish(res);
+                stream.close(null);
+                resolve();
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+}
+
+export default class MonolithPreviewExtension extends Extension {
+    enable() {
+        this._run().catch(e => {
+            logError(e, 'MONOLITH_PREVIEW_ERROR');
+            global.context.terminate();
+        });
+    }
+
+    async _run() {
+        await sleep(1100);
+
+        // Apply wallpaper so GTK 4.24 GPU backdrop-filter blurs it
+        const bg = new St.Widget({
+            x: 0, y: 0, width: WIDTH, height: HEIGHT,
+            style: \`background-image: url("file://\${WP_PNG}"); background-size: cover;\`,
+        });
+        Main.layoutManager._backgroundGroup.add_child(bg);
+
+        // Apply local compiled Monolith GNOME Shell theme
+        Main.setThemeStylesheet(THEME_CSS);
+        Main.loadTheme();
+        if (Main.overview.visible)
+            Main.overview.hide();
+        await sleep(300);
+
+        // Populate Quick Settings with realistic anonymized GNOME 51 controls
+        const qs = Main.panel.statusArea.quickSettings;
+        const menu = qs.menu;
+        const sysItem = qs._system?._systemItem;
+
+        // Show battery pill (84%) & lock button on real SystemItem
+        if (sysItem) {
+            if (sysItem._powerToggle) {
+                sysItem._powerToggle.title = '84%';
+                sysItem._powerToggle.iconName = 'battery-level-80-symbolic';
+                sysItem._powerToggle.visible = true;
+            }
+            for (const c of sysItem.child.get_children()) {
+                c.visible = true;
+            }
+        }
+
+        // Top bar indicators: Wi-Fi + Volume + Battery 84%
+        const indBox = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        indBox.add_child(new St.Icon({icon_name: 'network-wireless-signal-excellent-symbolic', style_class: 'system-status-icon'}));
+        indBox.add_child(new St.Icon({icon_name: 'audio-volume-medium-symbolic', style_class: 'system-status-icon'}));
+        indBox.add_child(new St.Icon({icon_name: 'battery-level-80-symbolic', style_class: 'system-status-icon'}));
+        indBox.add_child(new St.Label({text: '84%', y_align: Clutter.ActorAlign.CENTER}));
+        qs._indicators.remove_all_children();
+        qs._indicators.add_child(indBox);
+
+        // Replace default headless subset with full 4-row sample Quick Settings grid
+        const existing = menu._grid.get_children();
+        for (const child of existing) {
+            if (child !== sysItem)
+                menu._grid.remove_child(child);
+        }
+
+        const volSlider = new QuickSettings.QuickSlider({
+            iconName: 'audio-volume-medium-symbolic',
+            menuEnabled: true,
+        });
+        volSlider.slider.value = 0.62;
+        menu.addItem(volSlider, 2);
+
+        const wifi = new QuickSettings.QuickMenuToggle({
+            title: 'Wi-Fi',
+            subtitle: 'Monolith_5G',
+            iconName: 'network-wireless-signal-excellent-symbolic',
+            checked: true,
+        });
+        const bt = new QuickSettings.QuickMenuToggle({
+            title: 'Bluetooth',
+            iconName: 'bluetooth-active-symbolic',
+            checked: true,
+        });
+        const power = new QuickSettings.QuickMenuToggle({
+            title: 'Power Mode',
+            subtitle: 'Balanced',
+            iconName: 'power-profile-balanced-symbolic',
+            checked: false,
+        });
+        const night = new QuickSettings.QuickToggle({
+            title: 'Night Light',
+            iconName: 'night-light-symbolic',
+            checked: false,
+        });
+        const darkStyle = new QuickSettings.QuickToggle({
+            title: 'Dark Style',
+            iconName: 'dark-mode-symbolic',
+            checked: VARIANT === 'dark',
+        });
+        const dnd = new QuickSettings.QuickToggle({
+            title: 'Do Not Disturb',
+            iconName: 'notifications-disabled-symbolic',
+            checked: false,
+        });
+        const airplane = new QuickSettings.QuickToggle({
+            title: 'Airplane Mode',
+            iconName: 'airplane-mode-symbolic',
+            checked: false,
+        });
+        const batt = new QuickSettings.QuickMenuToggle({
+            title: 'Battery',
+            subtitle: 'Conservation',
+            iconName: 'battery-level-80-symbolic',
+            checked: false,
+        });
+
+        for (const item of [wifi, bt, power, night, darkStyle, dnd, airplane, batt])
+            menu.addItem(item, 1);
+
+        // Launch the real GTK 4.24 + libadwaita 1.10 sample Files window
+        const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
+        launcher.setenv('WAYLAND_DISPLAY', 'monolith-prev-0', true);
+        launcher.setenv('GDK_BACKEND', 'wayland', true);
+        launcher.setenv('GTK_THEME', THEME, true);
+        launcher.setenv('XDG_DATA_HOME', \`\${RUNDIR}/data\`, true);
+        launcher.setenv('XDG_CONFIG_HOME', \`\${RUNDIR}/config\`, true);
+        const proc = launcher.spawnv(['python3', APP_PY, VARIANT]);
+        await sleep(1600);
+
+        // Position the GTK window snugly on the left so Quick Settings floats gently over its right edge
+        for (const actor of global.get_window_actors()) {
+            const mw = actor.get_meta_window();
+            if (mw && mw.get_window_type() === 0)
+                mw.move_frame(false, 18, 44);
+        }
+
+        // Open real Quick Settings panel on the top-right
+        qs.menu.open(false);
+        await sleep(300);
+
+        // Show real GNOME Shell 51 "Speakers" Volume OSD on the bottom-left
+        Main.osdWindowManager.showAll(
+            Gio.ThemedIcon.new('audio-volume-medium-symbolic'),
+            'Speakers',
+            0.52,
+            1.0
+        );
+        await sleep(200);
+        const osd = Main.osdWindowManager._osdWindows?.[0];
+        if (osd) {
+            osd.translation_x = -205;
+            osd.translation_y = 26;
+        }
+        await sleep(350);
+
+        await grab(RAW_PNG);
+        qs.menu.close(false);
+        proc.force_exit();
+        await sleep(150);
+        global.context.terminate();
+    }
+
+    disable() {}
+}
+EXTJS
+
+  (
+    export XDG_RUNTIME_DIR="$rundir"
+    export XDG_CONFIG_HOME="$rundir/config"
+    export XDG_DATA_HOME="$rundir/data"
+    export XDG_CACHE_HOME="$rundir/cache"
+    export GSETTINGS_BACKEND=keyfile
+    unset DISPLAY WAYLAND_DISPLAY
+
+    dbus-run-session -- bash -c '
+      export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+      timeout 25 gnome-shell --headless --wayland --no-x11 \
+        --wayland-display monolith-prev-0 \
+        --virtual-monitor "'"${WIDTH}x${HEIGHT}"'"
+    ' >"$rundir/shell.log" 2>&1 || true
+  )
+
+  if [ ! -f "$raw_png" ]; then
+    echo "error: failed to capture $out_name.png; shell log:" >&2
+    tail -n 30 "$rundir/shell.log" >&2 || true
+    exit 1
+  fi
+
+  # Round outer preview frame corners cleanly (rx=16) and strip metadata
+  magick "$raw_png" \
+    \( +clone -alpha extract -draw "fill black polygon 0,0 0,16 16,0 fill white circle 16,16 16,0" \
+       \( +clone -flip \) -compose Multiply -composite \
+       \( +clone -flop \) -compose Multiply -composite \) \
+    -alpha off -compose CopyOpacity -composite -strip "$out/$out_name.png"
+
+  rm -rf "$rundir"
+  trap - RETURN
+  printf '  %-26s %s\n' "$out_name.png" "$(du -h "$out/$out_name.png" | cut -f1)"
+}
+
+echo "capturing live previews:"
+capture_variant light Monolith      monolith
+capture_variant dark  Monolith-dark monolith-dark
