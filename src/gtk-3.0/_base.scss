@@ -71,6 +71,16 @@ switch:checked:active > slider {
   background-color: #{$accent-fg-color};
 }
 
+// Icon-grid selection checkmarks in adw-gtk3 hardcode white on @accent_bg_color
+.view.content-view.check:checked:not(list),
+.view.content-view.check:checked:hover:not(list),
+.view.content-view.check:checked:active:not(list),
+.content-view:not(list) check:checked,
+.content-view:not(list) check:checked:hover,
+.content-view:not(list) check:checked:active {
+  color: unquote("@accent_fg_color");
+}
+
 // Standalone suggested-action buttons in adw-gtk3 hardcode white text and mix
 // with white, breaking contrast on light monochrome accents in dark mode
 button.suggested-action:not(.flat):not(:disabled) {

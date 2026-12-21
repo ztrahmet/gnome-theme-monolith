@@ -151,7 +151,7 @@ done
 gtk3_ok=1
 for v in light dark; do
   f="$root/build/css/gtk3-overrides-$v.css"
-  for needle in "@define-color thumbnail_bg_color" "@define-color scrollbar_outline_color" "button.suggested-action:not(.flat):not(:disabled)" "color: @accent_fg_color;"; do
+  for needle in "@define-color thumbnail_bg_color" "@define-color scrollbar_outline_color" "button.suggested-action:not(.flat):not(:disabled)" ".content-view:not(list) check:checked" "color: @accent_fg_color;"; do
     if ! grep -q -- "$needle" "$f"; then
       fail "gtk3-overrides-$v.css missing '$needle'"
       gtk3_ok=0
@@ -261,7 +261,7 @@ else
       fi
     done
   done
-  for needle in "outline-color: var(--window-outline-color);" "floating-sheet > sheet" "color-mix(in srgb, var(--accent-fg-color) 20%, transparent)" "--border-opacity: 50%;" "--monolith-popover-blur:" ".osd-box" ".floating-bar" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
+  for needle in "outline-color: var(--window-outline-color);" "floating-sheet > sheet" "color-mix(in srgb, var(--accent-fg-color) 20%, transparent)" "--border-opacity: 50%;" "--monolith-popover-blur:" "--_sb-pull-l:" "--_bar-pad:" "--_col-pull:" ".osd-box" ".floating-bar" "window.osd:not(.solid-csd) popover > contents" "fullscreen > dialog-host > widget overlay-split-view > .overlay-pane"; do
     if ! grep -q -- "$needle" "$root/build/css/gtk4-style.css"; then
       fail "gtk4-style.css missing '$needle'"
       style_ok=0
