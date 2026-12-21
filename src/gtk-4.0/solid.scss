@@ -1,4 +1,5 @@
-// Opaque chrome variant (disables translucency and backdrop blur)
+// Opaque chrome variant (emits backdrop-filter: none in place, zero blur overhead)
+$monolith-solid: true;
 @import "style";
 
 :root {
@@ -16,17 +17,4 @@
   --monolith-toast-blur: 0px;
   --monolith-floating-blur: 0px;
   --monolith-tooltip-blur: 0px;
-}
-
-#{$w},
-#{$app} overlay-split-view > .overlay-pane,
-window:not(.solid-csd) popover > contents,
-window:not(.solid-csd) popover > arrow,
-tooltip.background:not(.solid-csd),
-window:not(.solid-csd) toast,
-window:not(.solid-csd) .osd-box,
-#{$osd-blur-targets},
-window:not(.solid-csd) .floating-bar,
-window:not(.solid-csd) page positionlabel {
-  backdrop-filter: none;
 }

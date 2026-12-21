@@ -11,6 +11,13 @@
 //   4. Floating overlays     - frosted glass popovers/dropdowns/toasts/OSD and 6px corner pills
 //   5. Accessibility         - reduced motion and High Contrast outlines
 
+// Set to true by solid.scss to emit backdrop-filter: none in place (zero blur cost)
+$monolith-solid: false !default;
+
+@mixin monolith-blur($radius) {
+  backdrop-filter: if($monolith-solid, none, blur($radius));
+}
+
 :root {
   --monolith-gap: 5px;
   --monolith-island-radius: 10px;   // 15px window - 5px frame
@@ -77,16 +84,6 @@ $scroll-child: ":not(scrollbar):not(undershoot):not(overshoot):not(junction)";
 $legacy-boxes: "> widget > box", "> widget > toastoverlay > box", "> widget > leaflet > box", "> widget > toastoverlay > leaflet > box", "flap > box";
 $legacy-island-boxes: "> widget > box", "> widget > toastoverlay > box", "> widget > leaflet > box:not(:last-child)", "> widget > toastoverlay > leaflet > box:not(:last-child)", "flap > box";
 $legacy-content: ":not(headerbar):not(actionbar):not(viewswitcherbar):not(searchbar):not(infobar):not(banner):not(revealer):not(overlay-split-view):not(navigation-split-view):not(navigation-view):not(multi-layout-view):not(leaflet):not(flap):not(toolbarview)";
-
-// Floating OSD / control surfaces that receive frosted blur (shared with solid.scss)
-$osd-blur-targets:
-  "window:not(.solid-csd) .fullscreen-osd",
-  "window:not(.solid-csd) #fullscreen-popup",
-  "window:not(.solid-csd) .app-notification",
-  "window:not(.solid-csd) button.osd",
-  "window:not(.solid-csd) menubutton.osd > button",
-  "window:not(.solid-csd) tabthumbnail button > image",
-  "window:not(.solid-csd) .osd:not(progressbar):not(button):not(menubutton):not(splitbutton):not(inline-view-switcher):not(window):not(dialog):not(popover)";
 
 // Helper: map a list of suffixes onto a prefix into a single comma-separated selector list
 @function join-selectors($prefix, $items, $suffix: "") {
@@ -175,7 +172,7 @@ radio:indeterminate:active {
 #{$w} {
   border-radius: var(--window-radius);
   background-color: var(--window-shell-bg-color);
-  backdrop-filter: blur(var(--monolith-blur-radius));
+  @include monolith-blur(var(--monolith-blur-radius));
   outline: 1px solid var(--window-outline-color);
   outline-offset: -1px;
   transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
@@ -307,6 +304,32 @@ $glass-containers: overlay-split-view, navigation-split-view, navigation-view, m
   color: var(--sidebar-fg-color);
   box-shadow: none;
   border-radius: 0;
+}
+
+// Restore opaque raised bars inside in-window sheets and nested toolbarviews
+#{$app-nf} sheet toolbarview > .top-bar.raised,
+#{$app-nf} sheet toolbarview > .bottom-bar.raised,
+#{$app-nf} toolbarview toolbarview > .top-bar.raised,
+#{$app-nf} toolbarview toolbarview > .bottom-bar.raised {
+  background-color: var(--headerbar-bg-color);
+  color: var(--headerbar-fg-color);
+  border-radius: 0;
+}
+
+#{$app-nf} sheet toolbarview > .top-bar.raised:backdrop,
+#{$app-nf} sheet toolbarview > .bottom-bar.raised:backdrop,
+#{$app-nf} toolbarview toolbarview > .top-bar.raised:backdrop,
+#{$app-nf} toolbarview toolbarview > .bottom-bar.raised:backdrop {
+  background-color: var(--headerbar-backdrop-color);
+}
+
+// Keep sidebar/drawer bars transparent even when split-view sits inside an outer toolbarview
+#{$app-nf} toolbarview .sidebar-pane toolbarview > .top-bar.raised,
+#{$app-nf} toolbarview .sidebar-pane toolbarview > .bottom-bar.raised,
+#{$app-nf} toolbarview .overlay-pane toolbarview > .top-bar.raised,
+#{$app-nf} toolbarview .overlay-pane toolbarview > .bottom-bar.raised {
+  background: none;
+  color: var(--sidebar-fg-color);
 }
 
 #{$app-nf} > widget > box > leaflet > separator,
@@ -556,18 +579,11 @@ $bar-boxes:
 #{join-selectors("#{$app} .content-pane > navigation-view-page > ", $leaves)},
 #{join-selectors("#{$app} navigation-view > navigation-view-page > ", $leaves)},
 #{join-selectors("#{$app} overlay-split-view > widget:not(.sidebar-pane):not(.content-pane):not(.overlay-pane) > ", $leaves)},
-#{join-selectors("#{$app} > widget > ", $leaves)} {
+#{join-selectors("#{$app} > widget > ", $leaves)},
+#{$app} > widget > toastoverlay > scrolledwindow {
   margin: var(--_isl-mt) var(--_isl-mr) var(--_isl-mb) var(--_isl-ml);
   background-color: var(--_isl-bg);
   border-radius: var(--_isl-r);
-  outline: var(--_hc-outline);
-  outline-offset: -1px;
-}
-
-#{$app} > widget > toastoverlay > scrolledwindow {
-  margin: var(--monolith-gap);
-  background-color: var(--_isl-bg);
-  border-radius: var(--monolith-island-radius);
   outline: var(--_hc-outline);
   outline-offset: -1px;
 }
@@ -641,7 +657,7 @@ $bar-boxes:
 #{$app} overlay-split-view > .overlay-pane {
   margin: var(--monolith-gap);
   background-color: var(--window-shell-bg-color);
-  backdrop-filter: blur(var(--monolith-blur-radius));
+  @include monolith-blur(var(--monolith-blur-radius));
   color: var(--sidebar-fg-color);
   border-radius: var(--monolith-island-radius);
   outline: 1px solid var(--island-border-color);
@@ -856,32 +872,6 @@ $nb-bottom:
   border-radius: 0 var(--_sw-r) var(--_sw-r) 0;
 }
 
-// Restore opaque raised bars inside in-window sheets and nested toolbarviews
-#{$app-nf} sheet toolbarview > .top-bar.raised,
-#{$app-nf} sheet toolbarview > .bottom-bar.raised,
-#{$app-nf} toolbarview toolbarview > .top-bar.raised,
-#{$app-nf} toolbarview toolbarview > .bottom-bar.raised {
-  background-color: var(--headerbar-bg-color);
-  color: var(--headerbar-fg-color);
-  border-radius: 0;
-}
-
-#{$app-nf} sheet toolbarview > .top-bar.raised:backdrop,
-#{$app-nf} sheet toolbarview > .bottom-bar.raised:backdrop,
-#{$app-nf} toolbarview toolbarview > .top-bar.raised:backdrop,
-#{$app-nf} toolbarview toolbarview > .bottom-bar.raised:backdrop {
-  background-color: var(--headerbar-backdrop-color);
-}
-
-// Keep sidebar/drawer bars transparent even when split-view sits inside an outer toolbarview
-#{$app-nf} toolbarview .sidebar-pane toolbarview > .top-bar.raised,
-#{$app-nf} toolbarview .sidebar-pane toolbarview > .bottom-bar.raised,
-#{$app-nf} toolbarview .overlay-pane toolbarview > .top-bar.raised,
-#{$app-nf} toolbarview .overlay-pane toolbarview > .bottom-bar.raised {
-  background: none;
-  color: var(--sidebar-fg-color);
-}
-
 // -----------------------------------------------------------------------------
 // 4. Frosted popups, floating overlays, and concentric corner pills
 // -----------------------------------------------------------------------------
@@ -890,7 +880,7 @@ $nb-bottom:
 window:not(.solid-csd) popover > contents,
 window:not(.solid-csd) popover > arrow {
   background-color: var(--popover-glass-bg-color);
-  backdrop-filter: blur(var(--monolith-popover-blur));
+  @include monolith-blur(var(--monolith-popover-blur));
 }
 
 window:not(.solid-csd) popover.osd > contents,
@@ -909,24 +899,30 @@ window.osd:not(.solid-csd) popover > arrow {
 // Compact tooltips
 tooltip.background:not(.solid-csd) {
   background-color: var(--tooltip-glass-bg-color);
-  backdrop-filter: blur(var(--monolith-tooltip-blur));
+  @include monolith-blur(var(--monolith-tooltip-blur));
 }
 
 // Bottom popup messages (AdwToast)
 window:not(.solid-csd) toast {
   background: none;
   background-color: var(--toast-glass-bg-color);
-  backdrop-filter: blur(var(--monolith-toast-blur));
+  @include monolith-blur(var(--monolith-toast-blur));
 }
 
 // Zoom / media / OSD controls (Loupe .osd-box, OSD toolbars & buttons, fullscreen popups)
 window:not(.solid-csd) .osd-box {
   background-color: var(--osd-box-glass-bg-color);
-  backdrop-filter: blur(var(--monolith-floating-blur));
+  @include monolith-blur(var(--monolith-floating-blur));
 }
 
-#{$osd-blur-targets} {
-  backdrop-filter: blur(var(--monolith-floating-blur));
+window:not(.solid-csd) .fullscreen-osd,
+window:not(.solid-csd) #fullscreen-popup,
+window:not(.solid-csd) .app-notification,
+window:not(.solid-csd) button.osd,
+window:not(.solid-csd) menubutton.osd > button,
+window:not(.solid-csd) tabthumbnail button > image,
+window:not(.solid-csd) .osd:not(progressbar):not(button):not(menubutton):not(splitbutton):not(inline-view-switcher):not(window):not(dialog):not(popover) {
+  @include monolith-blur(var(--monolith-floating-blur));
 }
 
 // Corner floating info boxes (Nautilus/Epiphany .floating-bar, Text Editor positionlabel)
@@ -934,7 +930,7 @@ window:not(.solid-csd) .floating-bar,
 window:not(.solid-csd) page positionlabel {
   background: none;
   background-color: var(--floating-glass-bg-color);
-  backdrop-filter: blur(var(--monolith-floating-blur));
+  @include monolith-blur(var(--monolith-floating-blur));
   box-shadow: 0 1px 4px var(--shade-color);
 }
 

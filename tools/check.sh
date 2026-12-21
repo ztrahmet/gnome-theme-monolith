@@ -296,6 +296,10 @@ else
       done
     done
     sf="$themes/$t/gtk-4.0/libadwaita-solid.css"
+    if grep -q 'backdrop-filter:[[:space:]]*blur' "$sf"; then
+      fail "$t/gtk-4.0/libadwaita-solid.css still contains backdrop-filter: blur()"
+      style_ok=0
+    fi
     for needle in "backdrop-filter: none" "--window-shell-bg-color: var(--sidebar-bg-color)" "--popover-glass-bg-color: var(--popover-bg-color)" "--osd-popover-glass-bg-color: var(--osd-popover-bg-color)" "--tooltip-glass-bg-color: var(--tooltip-bg-color)" "--osd-box-glass-bg-color: var(--sidebar-bg-color)" "--monolith-blur-radius: 0px"; do
       if ! grep -q -- "$needle" "$sf"; then
         fail "$t/gtk-4.0/libadwaita-solid.css missing '$needle'"
