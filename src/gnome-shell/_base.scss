@@ -117,8 +117,15 @@ $accent-menu-active-hover-bg: mix($accent-bg-color, $accent-fg-color, 74%);
   &:active:hover { background-color: $accent-menu-active-hover-bg; }
 }
 
-.toggle-switch:checked,
-#LookingGlassDebugFlags .lg-debug-flag-button .toggle-switch:checked {
+// Always-dark Shell surfaces (Overview, OSK, Screenshot UI, Looking Glass, Lock/Login)
+// stay dark in both variants, so they need the bright monochrome accent rather than
+// light mode's near-black #242424.
+$dark-osd-accent: #e4e4e4;
+$dark-osd-accent-fg: #222222;
+$dark-osd-accent-hover: mix($dark-osd-accent, $dark-osd-accent-fg, 92%);
+$dark-osd-accent-active: mix($dark-osd-accent, $dark-osd-accent-fg, 84%);
+
+.toggle-switch:checked {
   &:hover {
     background-color: $accent-hover-bg;
     color: #{$accent-fg-color};
@@ -126,6 +133,20 @@ $accent-menu-active-hover-bg: mix($accent-bg-color, $accent-fg-color, 74%);
 
   .handle {
     background: #{$accent-fg-color};
+  }
+}
+
+#LookingGlassDebugFlags .lg-debug-flag-button .toggle-switch:checked {
+  background: $dark-osd-accent;
+  color: $dark-osd-accent-fg;
+
+  &:hover {
+    background-color: $dark-osd-accent-hover;
+    color: $dark-osd-accent-fg;
+  }
+
+  .handle {
+    background: $dark-osd-accent-fg;
   }
 }
 
@@ -141,21 +162,103 @@ $accent-menu-active-hover-bg: mix($accent-bg-color, $accent-fg-color, 74%);
   }
 }
 
-// On-screen keyboard latched keys use accent background, so foreground must match $accent-fg-color
+// On-screen keyboard is always dark OSD (#2e2e2e), so latched keys use the bright accent
 .keyboard-key.default-key:latched,
 .emoji-panel .keyboard-key:latched {
-  background-color: #{$accent-bg-color};
-  color: #{$accent-fg-color};
-  border-color: $accent-hover-bg;
+  background-color: $dark-osd-accent;
+  color: $dark-osd-accent-fg;
+  border-color: $dark-osd-accent-hover;
 
   &:hover {
-    background-color: $accent-hover-bg;
-    color: #{$accent-fg-color};
+    background-color: $dark-osd-accent-hover;
+    color: $dark-osd-accent-fg;
   }
 
   &:active {
-    background-color: $accent-active-bg;
-    color: #{$accent-fg-color};
+    background-color: $dark-osd-accent-active;
+    color: $dark-osd-accent-fg;
+  }
+}
+
+// Always-dark Overview, Screenshot UI, and Lock/Login accents
+.workspace-thumbnail-indicator {
+  border-color: $dark-osd-accent;
+}
+
+.screenshot-ui-window-selector-window {
+  &:hover .screenshot-ui-window-selector-window-border {
+    border-color: $dark-osd-accent-active;
+  }
+
+  &:checked {
+    .screenshot-ui-window-selector-window-border {
+      border-color: $dark-osd-accent;
+      background-color: rgba($dark-osd-accent, .2);
+    }
+
+    .screenshot-ui-window-selector-check {
+      color: $dark-osd-accent-fg;
+      background-color: $dark-osd-accent;
+    }
+  }
+}
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon {
+  border-color: $dark-osd-accent;
+
+  StIcon {
+    background-color: rgba($dark-osd-accent, .3);
+  }
+}
+
+#unlockDialogNotifications {
+  > .vhandle:active,
+  > .hhandle:active {
+    background-color: rgba($dark-osd-accent, .5);
+  }
+}
+
+@if $is-light {
+  // Always-dark entries and buttons (Overview search, Lock/Login, Looking Glass, OSD)
+  // need bright focus rings and selection contrast in Light mode
+  %osd_entry,
+  %system_entry,
+  %lockscreen_entry {
+    selection-background-color: rgba($dark-osd-accent, .3);
+    selected-color: #ffffff;
+
+    &:focus {
+      box-shadow: inset 0 0 0 2px rgba($dark-osd-accent, .8) !important;
+    }
+  }
+
+  %osd_button:focus,
+  %osd_button_flat:focus,
+  %system_button:focus,
+  %lockscreen_button:focus,
+  #dash .dash-item-container .show-apps:focus .overview-icon,
+  #dash .dash-item-container .overview-tile:focus .overview-icon,
+  .overview-tile:focus,
+  .grid-search-result:focus,
+  .app-folder:focus,
+  .app-folder-dialog .overview-tile:focus,
+  .app-folder-dialog .grid-search-result:focus,
+  .list-search-result:focus,
+  .search-provider-icon:focus,
+  .switcher-list .item-box:focus {
+    box-shadow: inset 0 0 0 2px rgba($dark-osd-accent, .8) !important;
+  }
+
+  .overview-tile:drop,
+  .grid-search-result:drop,
+  .app-folder:drop,
+  .app-folder-dialog .overview-tile:drop,
+  .app-folder-dialog .grid-search-result:drop,
+  .list-search-result:drop,
+  .search-provider-icon:drop,
+  .switcher-list .item-box:drop {
+    background-color: rgba($dark-osd-accent, .2);
+    box-shadow: inset 0 0 0 2px rgba($dark-osd-accent, .8);
   }
 }
 

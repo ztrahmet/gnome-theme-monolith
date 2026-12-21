@@ -907,13 +907,13 @@ window.osd:not(.solid-csd) popover > arrow {
 }
 
 // Compact tooltips
-tooltip.background {
+tooltip.background:not(.solid-csd) {
   background-color: var(--tooltip-glass-bg-color);
   backdrop-filter: blur(var(--monolith-tooltip-blur));
 }
 
 // Bottom popup messages (AdwToast)
-toast {
+window:not(.solid-csd) toast {
   background: none;
   background-color: var(--toast-glass-bg-color);
   backdrop-filter: blur(var(--monolith-toast-blur));

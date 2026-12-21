@@ -172,6 +172,8 @@ for v in light dark; do
     ".quick-toggle-has-menu .quick-toggle-menu-button:checked" \
     ".keyboard-key.default-key:latched" \
     ".emoji-panel .keyboard-key:latched" \
+    ".workspace-thumbnail-indicator" \
+    ".screenshot-ui-window-selector-window:checked" \
     "#LookingGlassDebugFlags .lg-debug-flag-button .toggle-switch:checked:hover" \
     ".lg-dialog .shell-link"; do
     if ! grep -q -- "$needle" "$f"; then
